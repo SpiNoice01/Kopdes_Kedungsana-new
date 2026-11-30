@@ -3,6 +3,7 @@
 import Link from "next/link";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
+import { InstallAppButton } from "@/src/shared/pwa/install-app-button";
 
 /**
  * Shared header for the public pages (landing and Cek Simpanan). Links use
@@ -39,7 +40,8 @@ export function PublicHeader() {
           ))}
         </nav>
 
-        <div className="flex items-center gap-3 justify-self-end">
+        <div className="flex items-center gap-2 sm:gap-3 justify-self-end">
+          <InstallAppButton compactOnMobile />
           <Link
             href="/cek-simpanan"
             aria-current={isCekSimpanan ? "page" : undefined}

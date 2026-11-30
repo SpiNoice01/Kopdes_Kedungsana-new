@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 
@@ -15,6 +15,16 @@ const geistMono = Geist_Mono({
 export const metadata: Metadata = {
   title: "Kopdes Kedungsana",
   description: "Sistem Informasi Koperasi Desa Terpadu",
+  applicationName: "Kopdes Kedungsana",
+  appleWebApp: {
+    capable: true,
+    title: "Kopdes",
+    statusBarStyle: "default",
+  },
+};
+
+export const viewport: Viewport = {
+  themeColor: "#0e7490",
 };
 
 export default function RootLayout({

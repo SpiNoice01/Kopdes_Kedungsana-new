@@ -10,6 +10,7 @@ import { SESSION_EXPIRED_EVENT, SessionExpiredModal } from "./session-expired-mo
 import { addAuditLog } from "@/src/features/audit-log/infrastructure/audit-logger";
 import { authDependencies } from "../../auth/infrastructure/auth-dependencies";
 import { checkIfBackupNeeded, getBackupIdentity } from "../infrastructure/backup-guard";
+import { InstallAppButton } from "@/src/shared/pwa/install-app-button";
 
 type AdminShellProps = {
   children: ReactNode;
@@ -324,6 +325,8 @@ export function AdminShell({ children }: AdminShellProps) {
                   <span className="hidden sm:inline">Backup Data</span>
                 </button>
               )}
+
+              <InstallAppButton compactOnMobile />
 
               {/* Appbar Spreadsheet View Trigger Button */}
               <button
