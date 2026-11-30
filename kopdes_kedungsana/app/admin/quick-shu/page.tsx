@@ -320,7 +320,7 @@ export default function QuickShuPage() {
               <div className="flex flex-wrap items-center gap-2.5">
                 <div className="flex items-center gap-1">
                   <label htmlFor="net-shu" className="text-xs font-bold text-slate-600">SHU Bersih Tahun Buku {year}:</label>
-                  <Hint text="SHU bersih tahun buku sesuai laporan laba-rugi koperasi: pendapatan dikurangi biaya, penyusutan, dan kewajiban lain termasuk pajak. Diisi oleh pengurus/bendahara. Nilai ini dialokasikan ke 7 pos sesuai persentase AD/ART di Pengaturan." />
+                  <Hint text="Sisa hasil usaha setelah semua biaya dikurangkan: pendapatan setahun dikurangi biaya operasional, penyusutan, dan pajak. Salin dari laporan laba-rugi tahun buku ini yang disusun bendahara. Nilai ini lalu dibagi ke 7 pos sesuai persentase AD/ART di Pengaturan." />
                 </div>
                 <div className="flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3 py-1.5 focus-within:ring-2 focus-within:ring-primary/30">
                   <span className="text-xs font-bold text-slate-400">Rp</span>

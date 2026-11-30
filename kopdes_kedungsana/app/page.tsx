@@ -116,7 +116,7 @@ export default function PublicHomePage() {
                   href="#FAQ"
                   className="w-full sm:w-auto px-8 py-4 bg-white border border-slate-200 hover:border-slate-300 text-slate-600 hover:text-slate-800 hover:bg-slate-50 hover:-translate-y-0.5 active:translate-y-0 active:scale-95 transition-all duration-300 rounded-2xl text-sm font-bold flex items-center justify-center"
                 >
-                  Pelajari FAQ
+                  Baca Informasi Umum
                 </Link>
               </div>
             </div>
@@ -246,7 +246,7 @@ export default function PublicHomePage() {
         {/* FAQ Section */}
         <section id="FAQ" className="max-w-3xl mx-auto px-4 sm:px-6 space-y-8 scroll-mt-20">
           <div className="text-center space-y-2">
-            <h3 className="text-2xl font-extrabold text-slate-900">Tanya Jawab Umum (FAQ)</h3>
+            <h3 className="text-2xl font-extrabold text-slate-900">Pertanyaan yang Sering Ditanyakan</h3>
             <p className="text-xs sm:text-sm text-slate-500">Beberapa hal yang paling sering ditanyakan oleh calon anggota dan pengurus.</p>
           </div>
 

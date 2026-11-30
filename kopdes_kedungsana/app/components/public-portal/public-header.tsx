@@ -14,7 +14,7 @@ export function PublicHeader() {
 
   const navLinks = [
     { href: "/#perkembangan", label: "Perkembangan" },
-    { href: "/#FAQ", label: "FAQ" },
+    { href: "/#FAQ", label: "Sering Ditanyakan" },
   ];
 
   return (
