@@ -364,7 +364,7 @@ export default function LaporanPage() {
           <div className="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
             <div>
               <h3 className="text-sm font-bold text-slate-800">
-                Rekap Simpanan Anggota — Tahun Buku {selectedYear}
+                Rekap Simpanan Anggota Tahun Buku {selectedYear}
               </h3>
             </div>
             <div className="flex items-center gap-2">
@@ -535,7 +535,7 @@ export default function LaporanPage() {
       </section>
 
       {/* ============================================================ */}
-      {/* PRINT-ONLY LAYOUT (@media print — RAT-Ready Document)        */}
+      {/* PRINT-ONLY LAYOUT (@media print, RAT-Ready Document)        */}
       {/* ============================================================ */}
       <div className="hidden print:block p-8 font-serif text-slate-900 text-sm">
         {/* Official Letterhead */}

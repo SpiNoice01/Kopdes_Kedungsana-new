@@ -12,7 +12,7 @@ export interface KopdesSettings {
   monthlyDuesAmount: number;
   activeFiscalYear: number;
   pctCadangan: number;
-  /** Dana Anggota — the single member-facing pos, split across savings and service participation at one rate. */
+  /** Dana Anggota: the single member-facing pos, split across savings and service participation at one rate. */
   pctDanaAnggota: number;
   pctPengurus: number;
   pctKaryawan: number;

@@ -36,16 +36,16 @@ export const getAuditLogs = async (): Promise<AuditLog[]> => {
 };
 
 // Fallback for the rare case there's genuinely no active session when this
-// fires — every real call site runs inside the authenticated admin area, so
+// fires, every real call site runs inside the authenticated admin area, so
 // this should be unreachable in practice, not a routine identity.
 const FALLBACK_IDENTITY = "Admin Kopdes Kedungsana (sesi tidak diketahui)";
 
 /**
- * `username` is an optional override — leave it unset (as almost every call
+ * `username` is an optional override, leave it unset (as almost every call
  * site does) and the real logged-in admin's identity (email/phone/id from
  * the live Supabase session) is used automatically. Previously this always
  * fell back to a hardcoded generic string unless the caller explicitly
- * passed a username, which none did except the backup feature — meaning
+ * passed a username, which none did except the backup feature, meaning
  * every other action (add member, record savings, print documents, export,
  * navigation, ...) was logged under the same name no matter who was
  * actually logged in, defeating the individual-accountability role the

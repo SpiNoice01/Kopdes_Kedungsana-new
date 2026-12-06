@@ -143,7 +143,7 @@ export default function QuickShuPage() {
     }));
   }, [rawMembers, valDanaAnggota]);
 
-  // What actually reached members (sum of the rows), not the pos size —
+  // What actually reached members (sum of the rows), not the pos size,
   // equal to Dana Anggota thanks to the largest remainder rounding, except
   // when there is no savings or service basis to distribute over.
   const distributedSavingShu = useMemo(() => computedRows.reduce((sum, r) => sum + r.savingShu, 0), [computedRows]);
@@ -566,7 +566,7 @@ export default function QuickShuPage() {
             <p className="mt-1 text-xs text-slate-500">
               {totalJasaBasis > 0
                 ? `SHU Jasa: Rp ${distributedServiceShu.toLocaleString("id-ID")}`
-                : "Belum ada data partisipasi jasa — seluruh Dana Anggota dibagi lewat simpanan"}
+                : "Belum ada data partisipasi jasa, seluruh Dana Anggota dibagi lewat simpanan"}
             </p>
           </article>
 
@@ -812,7 +812,7 @@ export default function QuickShuPage() {
         </div>
       </div>
 
-      {/* Same export choices as Spreadsheet Live — independent of the active tab */}
+      {/* Same export choices as Spreadsheet Live, independent of the active tab */}
       <ExportReportModal
         isOpen={isExportModalOpen}
         onClose={() => setIsExportModalOpen(false)}

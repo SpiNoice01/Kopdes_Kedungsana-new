@@ -52,7 +52,7 @@ export default function PengaturanPage() {
       const parsed = await parseBackupWorkbook(file);
       const totalRows = parsed.tables.reduce((sum, t) => sum + t.rows.length, 0);
       if (totalRows === 0) {
-        setRestoreError("Tidak ada baris yang bisa direstore dari berkas ini — pastikan ini berkas backup_database_*.xlsx yang benar.");
+        setRestoreError("Tidak ada baris yang bisa direstore dari berkas ini. Pastikan ini berkas backup_database_*.xlsx yang benar.");
         setRestoreStatus("error");
         return;
       }
@@ -83,7 +83,7 @@ export default function PengaturanPage() {
       const summaryText = summary.map((s) => `${s.table}: ${s.rowCount} baris`).join(", ");
       addAuditLog(
         "DATABASE_RESTORE",
-        `Admin melakukan restore data dari berkas backup "${restoreFileName}". Baris diproses — ${summaryText}.`,
+        `Admin melakukan restore data dari berkas backup "${restoreFileName}". Baris diproses: ${summaryText}.`,
         "danger",
       );
     } catch (error) {
@@ -144,7 +144,7 @@ export default function PengaturanPage() {
   };
 
   // 7-category SHU allocation must sum to exactly 100% (AD/ART requirement,
-  // previously unvalidated — see docs/Backlog_Fitur_Plug_and_Play.md item 8).
+  // previously unvalidated, see docs/Backlog_Fitur_Plug_and_Play.md item 8).
   // Tolerance guards against float rounding artifacts (e.g. 0.1+0.2), not a
   // real allowance for an actually-wrong total.
   const pctTotal =
@@ -153,7 +153,7 @@ export default function PengaturanPage() {
   const isPctTotalValid = Math.abs(pctTotal - 100) < 0.01;
 
   const handleSave = async () => {
-    if (!isPctTotalValid) return; // belt-and-suspenders — the button that opens this flow is already gated
+    if (!isPctTotalValid) return; // belt-and-suspenders, the button that opens this flow is already gated
     setIsLoading(true);
     try {
       await saveSettingsAsync(form);
@@ -374,7 +374,7 @@ export default function PengaturanPage() {
                 className="w-full rounded-xl border border-slate-200 pl-10 pr-3 py-2 text-sm text-slate-800 font-mono outline-none focus:border-primary focus:ring-2 focus:ring-primary/10 transition"
               />
             </div>
-            <p className="text-[10px] text-slate-400">Saat ini: <span className="font-bold">{formatCurrency(form.principalSavingAmount)}</span> — dibayar sekali saat mendaftar.</p>
+            <p className="text-[10px] text-slate-400">Saat ini: <span className="font-bold">{formatCurrency(form.principalSavingAmount)}</span>, dibayar sekali saat mendaftar.</p>
           </label>
 
           <label className="block space-y-1.5">
@@ -390,7 +390,7 @@ export default function PengaturanPage() {
                 className="w-full rounded-xl border border-slate-200 pl-10 pr-3 py-2 text-sm text-slate-800 font-mono outline-none focus:border-primary focus:ring-2 focus:ring-primary/10 transition"
               />
             </div>
-            <p className="text-[10px] text-slate-400">Saat ini: <span className="font-bold">{formatCurrency(form.monthlyDuesAmount)}</span> — wajib per bulan per anggota.</p>
+            <p className="text-[10px] text-slate-400">Saat ini: <span className="font-bold">{formatCurrency(form.monthlyDuesAmount)}</span>, wajib per bulan per anggota.</p>
           </label>
         </div>
       </div>
@@ -460,7 +460,7 @@ export default function PengaturanPage() {
               {form.enableInvestasi ? "Fitur Investasi Aktif" : "Fitur Investasi Nonaktif"}
             </p>
             <p className="text-xs text-slate-500 mt-0.5">
-              Menonaktifkan fitur ini hanya menutup formulir tambah investasi baru — data investasi yang sudah ada tidak akan dihapus dan tetap dihitung dalam SHU.
+              Menonaktifkan fitur ini hanya menutup formulir tambah investasi baru. Data investasi yang sudah ada tidak akan dihapus dan tetap dihitung dalam SHU.
             </p>
           </div>
           <button
@@ -548,7 +548,7 @@ export default function PengaturanPage() {
           <h3 className="text-sm font-bold text-amber-800">Pemulihan Data (Restore dari Backup)</h3>
           <p className="text-xs text-amber-700/80 mt-0.5">
             Unggah berkas <code className="font-mono">backup_database_...xlsx</code> yang pernah diunduh dari popup backup wajib untuk mengembalikan data.
-            Restore ini bersifat <strong>gabung (upsert)</strong> — data yang sudah ada di database sekarang tidak akan dihapus; baris dengan ID yang sama akan
+            Restore ini bersifat <strong>gabung (upsert)</strong>: data yang sudah ada di database sekarang tidak akan dihapus; baris dengan ID yang sama akan
             ditimpa nilainya, baris baru dari berkas akan ditambahkan. Data yang sudah dihapus setelah backup dibuat <strong>tidak akan kembali</strong>.
           </p>
         </div>

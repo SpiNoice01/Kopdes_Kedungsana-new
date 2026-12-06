@@ -1,4 +1,4 @@
--- 0001 — Skema lengkap aplikasi (tabel, kolom, constraint, index).
+-- 0001: Skema lengkap aplikasi (tabel, kolom, constraint, index).
 --
 -- Satu file untuk dua kondisi, aman dijalankan ulang:
 --   - Database BARU: semua tabel dibuat dari nol.

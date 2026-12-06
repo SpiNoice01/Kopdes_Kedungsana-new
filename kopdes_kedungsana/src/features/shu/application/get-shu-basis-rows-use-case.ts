@@ -13,10 +13,10 @@ export interface MemberShuBasisRow extends ShuBasisAmounts {
 /**
  * Single source of truth for "which active members count for the active
  * fiscal year, and what are their savings/investment/service-contribution
- * totals up to that year" — shared by Quick SHU's page, Spreadsheet Live and
+ * totals up to that year", shared by Quick SHU's page, Spreadsheet Live and
  * the RAT bundle export (including the mandatory backup flow) so they can
  * never drift on data-gathering rules the way they once did on the SHU
- * formula itself. Row-level SHU math is a separate step — see
+ * formula itself. Row-level SHU math is a separate step, see
  * distributeMemberShu in ../domain/shu-calculator.ts.
  */
 export class GetShuBasisRowsUseCase {
@@ -53,7 +53,7 @@ export class GetShuBasisRowsUseCase {
       }
 
       // Always sums existing investment records regardless of the
-      // enableInvestasi toggle — the toggle only gates new entries.
+      // enableInvestasi toggle, the toggle only gates new entries.
       let investmentAmount = 0;
       for (const inv of investmentsByMember.get(member.id) ?? []) {
         if (inv.period === settings.activeFiscalYear.toString()) investmentAmount += inv.amount;

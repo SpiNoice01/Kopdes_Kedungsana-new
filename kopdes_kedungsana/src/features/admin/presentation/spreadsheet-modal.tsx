@@ -98,7 +98,7 @@ export default function SpreadsheetModal({ isOpen, onClose }: { isOpen: boolean;
         // Same member filter and per-year totals as Quick SHU and the RAT
         // bundle (GetShuBasisRowsUseCase), so the three can never disagree. It
         // always sums existing investment records regardless of the
-        // enableInvestasi toggle — the toggle only gates new entries.
+        // enableInvestasi toggle, the toggle only gates new entries.
         const basisRows = await shuDependencies.getShuBasisRowsUseCase.execute(fetchedSettings);
         const records: MemberRow[] = basisRows.map((row) => ({
           ...row,

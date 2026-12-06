@@ -10,7 +10,7 @@ const RESTORE_TABLES = [
   "cooperative_settings",
 ] as const;
 
-// Must match backup-exporter.ts's truncation marker exactly — a column that
+// Must match backup-exporter.ts's truncation marker exactly, a column that
 // got truncated during backup (currently only members.photo_url, which
 // stores full base64 image data) must never be written back on restore, or
 // the real photo gets silently replaced with broken truncated garbage.
@@ -41,7 +41,7 @@ const cellToValue = (value: ExcelJS.CellValue): unknown => {
   if (typeof value === "string") return value === "" ? null : value;
   if (typeof value === "number" || typeof value === "boolean") return value;
   if (value instanceof Date) return value.toISOString();
-  // Rich/formula cell objects aren't expected in this raw-dump format — fall
+  // Rich/formula cell objects aren't expected in this raw-dump format, fall
   // back to a string rather than crash the whole restore over one odd cell.
   return String(value);
 };
@@ -56,7 +56,7 @@ export const parseBackupWorkbook = async (file: File): Promise<ParsedRestoreData
 
   for (const tableName of RESTORE_TABLES) {
     const ws = wb.getWorksheet(tableName);
-    if (!ws) continue; // sheet not present in this file — not an error, just skip that table
+    if (!ws) continue; // sheet not present in this file, not an error, just skip that table
 
     const headers: string[] = [];
     ws.getRow(1).eachCell((cell, colNumber) => {
@@ -67,7 +67,7 @@ export const parseBackupWorkbook = async (file: File): Promise<ParsedRestoreData
       continue; // empty-table placeholder sheet from backup-exporter.ts
     }
     if (!headers.includes("id")) {
-      warnings.push(`Sheet "${tableName}" tidak punya kolom "id" — dilewati seluruhnya (kemungkinan bukan berkas backup database yang valid).`);
+      warnings.push(`Sheet "${tableName}" tidak punya kolom "id", dilewati seluruhnya (kemungkinan bukan berkas backup database yang valid).`);
       continue;
     }
 
@@ -88,7 +88,7 @@ export const parseBackupWorkbook = async (file: File): Promise<ParsedRestoreData
 
         if (typeof value === "string" && (value.includes(TRUNCATION_MARKER) || value.length > MAX_SAFE_RESTORE_TEXT_LENGTH)) {
           skippedTruncatedField = true;
-          return; // never write a truncated/oversized value back — leave existing DB value untouched for this field
+          return; // never write a truncated/oversized value back, leave existing DB value untouched for this field
         }
 
         record[header] = value;
@@ -96,11 +96,11 @@ export const parseBackupWorkbook = async (file: File): Promise<ParsedRestoreData
       });
 
       if (!hasId) {
-        warnings.push(`${tableName} baris Excel ke-${rowNumber} tidak punya "id" yang valid — dilewati (tidak direstore).`);
+        warnings.push(`${tableName} baris Excel ke-${rowNumber} tidak punya "id" yang valid, dilewati (tidak direstore).`);
         continue;
       }
       if (skippedTruncatedField) {
-        warnings.push(`${tableName} baris ${rowNumber} (id: ${record.id}): satu kolom terpotong saat backup, kolom tsb TIDAK ditimpa — nilai lama di database tetap dipertahankan.`);
+        warnings.push(`${tableName} baris ${rowNumber} (id: ${record.id}): satu kolom terpotong saat backup, kolom tsb TIDAK ditimpa; nilai lama di database tetap dipertahankan.`);
       }
 
       rows.push(record);
@@ -115,7 +115,7 @@ export const parseBackupWorkbook = async (file: File): Promise<ParsedRestoreData
 export type RestoreSummary = { table: string; rowCount: number }[];
 
 // cooperative_settings is a true singleton (exactly one row, never inserted
-// again after initial seed) — its RLS policy only grants UPDATE to the
+// again after initial seed), its RLS policy only grants UPDATE to the
 // authenticated role, not INSERT (matches settings-repository.ts, which
 // only ever calls .update().eq("id", ...), never .insert()). Postgres's
 // INSERT ... ON CONFLICT DO UPDATE always attempts the INSERT branch first
@@ -127,7 +127,7 @@ const SINGLETON_UPDATE_ONLY_TABLES = new Set<(typeof RESTORE_TABLES)[number]>(["
 
 /**
  * Upserts row-by-row (not one batched call per table) so each row can carry
- * its own set of columns — required because a truncated field is dropped
+ * its own set of columns, required because a truncated field is dropped
  * per-row above, and a single batched upsert requires every row in the call
  * to share the exact same columns. Data volumes here are small (village
  * cooperative scale), so the extra round-trips are not a real cost.

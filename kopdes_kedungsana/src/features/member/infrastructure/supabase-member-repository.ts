@@ -28,8 +28,8 @@ export class SupabaseMemberRepository implements MemberRepository {
   /**
    * Reads every row of a ledger table, paging past PostgREST's per-request
    * row cap (1000 by default). Ordered by member, period, id so pages are
-   * stable and each member's rows come out in period order. Throws on error
-   * — a partial read must never pass as complete balances.
+   * stable and each member's rows come out in period order. Throws on error.
+   * A partial read must never pass as complete balances.
    */
   private async fetchAllLedgerRows(table: string): Promise<any[]> {
     const pageSize = 1000;

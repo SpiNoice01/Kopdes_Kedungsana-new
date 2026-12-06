@@ -78,7 +78,7 @@ export type NikSearchResult =
 
 /**
  * Public, unauthenticated NIK lookup for the Cek Simpanan portal
- * (app/cek-simpanan) — runs server-side specifically so the client never
+ * (app/cek-simpanan), runs server-side specifically so the client never
  * has to fetch (and can never brute-force via network inspection) more than
  * one member's data per request. Rate-limited per IP via nik_search_attempts
  * (see database/migrations/0001_schema.sql) to slow down automated NIK-guessing,
@@ -102,7 +102,7 @@ export async function searchMemberByNik(nik: string): Promise<NikSearchResult> {
 
   if (countError) {
     // Fail open on the rate-limit check itself (a transient DB hiccup
-    // shouldn't lock legitimate members out) — the search below is still a
+    // shouldn't lock legitimate members out), the search below is still a
     // single filtered row, not a bulk fetch, so the worst case here is
     // degraded throttling, not a data exposure.
     console.error("Gagal memeriksa rate limit pencarian NIK", countError);

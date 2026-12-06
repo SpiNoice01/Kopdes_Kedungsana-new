@@ -15,13 +15,13 @@ const BACKUP_ACTION = "BACKUP_DOWNLOAD";
 // be manually reset (localStorage + audit_logs row) after every test run.
 // Set NEXT_PUBLIC_BACKUP_DEBUG_ALWAYS_PROMPT=true in .env.local, restart the
 // dev server, and set it back to false (or remove it) once debugging is done
-// — leaving it on would defeat the once-per-day requirement in production.
+// leaving it on would defeat the once-per-day requirement in production.
 const isDebugAlwaysPrompt = () =>
   process.env.NEXT_PUBLIC_BACKUP_DEBUG_ALWAYS_PROMPT === "true";
 
 const localStorageKey = (userId: string) => `kopdes_backup_last_date_${userId}`;
 
-// Local calendar day (not UTC) — must match the local-midnight boundary
+// Local calendar day (not UTC), must match the local-midnight boundary
 // hasBackedUpTodayAccordingToAuditLog uses below. Using toISOString() here
 // previously meant the two guards disagreed by 7-9 hours for WIB/WITA/WIT
 // users around local midnight, letting the localStorage fast-path skip a
@@ -72,7 +72,7 @@ export const getBackupIdentity = async (): Promise<string | null> => {
 
 /**
  * Read-only check: does this admin still need to back up today? Does NOT
- * download anything — the actual download only happens from a real user
+ * download anything, the actual download only happens from a real user
  * click (downloadBackupFile), never automatically, so the browser never
  * treats it as an unsolicited download and the admin always sees what's
  * happening via the lock modal.
@@ -115,7 +115,7 @@ export type BackupFileKind = "database" | "rat";
  * Builds and downloads ONE of the two backup files. Each file has its own
  * button on the lock modal, so every download comes from its own user
  * gesture (no back-to-back downloads the browser might block) and the admin
- * can see — and retry — each file independently. Throws on failure so the
+ * can see, and retry, each file independently. Throws on failure so the
  * modal can show which file failed.
  */
 export const downloadBackupFile = async (kind: BackupFileKind): Promise<void> => {
@@ -156,7 +156,7 @@ export const recordBackupCompleted = async (
 
 /**
  * Escape hatch for when the backup download itself is broken (RLS error,
- * Supabase outage, etc.) — lets an admin through to the admin panel without
+ * Supabase outage, etc.), lets an admin through to the admin panel without
  * pretending the backup succeeded. Deliberately does NOT touch localStorage
  * or write a BACKUP_DOWNLOAD row, so the guard will still prompt again next
  * time rather than silently treating today as backed up. Only ever reachable

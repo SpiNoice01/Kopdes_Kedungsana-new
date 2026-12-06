@@ -11,7 +11,7 @@ import type { ExcelExportRow } from "./excel-exporter";
  * SHU's page) and appends the same "Simpanan" + "Daftar SHU" report sheets
  * Quick SHU's "Ekspor Semua Laporan (Bundel RAT)" button produces, onto an
  * existing workbook. Row-level SHU math comes from distributeMemberShu
- * (shu/domain/shu-calculator.ts) — the same function Quick SHU's page uses — so the
+ * (shu/domain/shu-calculator.ts), the same function Quick SHU's page uses, so the
  * numbers can never drift between the two entry points.
  */
 export const appendRatBundleSheets = async (wb: ExcelJS.Workbook): Promise<void> => {

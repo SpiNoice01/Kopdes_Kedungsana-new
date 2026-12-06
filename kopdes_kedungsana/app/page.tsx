@@ -82,7 +82,7 @@ export default function PublicHomePage() {
       {/* Main Content */}
       <main className="flex-1 space-y-16 py-12 sm:py-16">
         
-        {/* Hero Banner Section — copy left, cooperative photo right */}
+        {/* Hero Banner Section: copy left, cooperative photo right */}
         <section className="relative max-w-6xl mx-auto px-4 sm:px-6">
           {/* Glow Blobs */}
           <div className="absolute inset-0 -z-10 overflow-hidden pointer-events-none">
@@ -121,7 +121,7 @@ export default function PublicHomePage() {
               </div>
             </div>
 
-            {/* Right Photo Column — the office photo already shows the banner, so no separate banner card */}
+            {/* Right Photo Column: the office photo already shows the banner, so no separate banner card */}
             <div className="lg:col-span-6">
               <div className="relative aspect-[4/3] overflow-hidden rounded-3xl shadow-xl shadow-slate-900/10 ring-1 ring-slate-900/5">
                 {/* next/image serves a resized WebP instead of the 4160px / 2 MB original */}

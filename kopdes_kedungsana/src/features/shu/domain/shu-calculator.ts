@@ -56,7 +56,7 @@ export const totalShuBasis = (rows: ShuBasisAmounts[]): ShuBasisTotals => ({
 /**
  * One rate for both savings and service participation, as in the reference
  * RAT: Dana Anggota ÷ (total simpanan + total setoran jasa). With no service
- * data yet, the whole Dana Anggota simply flows to savings — nothing is left
+ * data yet, the whole Dana Anggota simply flows to savings, nothing is left
  * undistributed.
  */
 export const calculateShuRate = (danaAnggota: number, totals: ShuBasisTotals): number => {

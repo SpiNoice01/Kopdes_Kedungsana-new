@@ -512,7 +512,7 @@ export function MemberDetailPage({ memberId }: MemberDetailPageProps) {
   }
 
   // Calculated values for liquidation simulations
-  // Exclude the "POKOK" row here — its requiredSaving is the flat principal
+  // Exclude the "POKOK" row here, its requiredSaving is the flat principal
   // amount already counted separately via principalSavingAmount below.
   // Folding it into totalWajib too would double-count Simpanan Pokok in the
   // refund calculation and the printed liquidation document.
@@ -1018,7 +1018,7 @@ export function MemberDetailPage({ memberId }: MemberDetailPageProps) {
           </div>
         </SectionCard>
 
-        {/* Investasi Anggota — visible if the feature toggle is on, OR if this
+        {/* Investasi Anggota: visible if the feature toggle is on, OR if this
             member already has investment records (so existing data/history
             never disappears just because the toggle got switched off). */}
         {(settings?.enableInvestasi || investments.length > 0) && (
@@ -1454,7 +1454,7 @@ export function MemberDetailPage({ memberId }: MemberDetailPageProps) {
         </div>
       )}
 
-      {/* Kartu Anggota is a small physical card, not an A4 document — set the
+      {/* Kartu Anggota is a small physical card, not an A4 document, set the
           print page size to match it exactly so "Save as PDF"/print doesn't
           leave the card floating in a sea of A4 whitespace. Scoped to a
           <style> tag that only exists while this print job is active, so
@@ -1507,7 +1507,7 @@ export function MemberDetailPage({ memberId }: MemberDetailPageProps) {
             <div className="max-w-3xl mx-auto font-mono text-xs space-y-4 p-4">
               <div className="text-center border-b-4 border-double border-slate-500 pb-4">
                 <h2 className="font-bold text-base uppercase">{coopName}</h2>
-                <p className="text-[10px] text-slate-500">{coopAddress} — Badan Hukum No: {coopLegal}</p>
+                <p className="text-[10px] text-slate-500">{coopAddress}, Badan Hukum No: {coopLegal}</p>
                 <h3 className="text-sm font-bold mt-3 uppercase tracking-wider">BUKU MUTASI SIMPANAN ANGGOTA</h3>
                 <p className="text-[10px] text-slate-400 mt-0.5">Dicetak: {new Date().toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric" })}</p>
               </div>
@@ -1565,7 +1565,7 @@ export function MemberDetailPage({ memberId }: MemberDetailPageProps) {
               </div>
             </div>
           ) : activePrintJob.type === "kartu" ? (
-            /* Kartu Anggota Print Layout — sized for a lanyard badge (90mm x 140mm), centered on the printed page */
+            /* Kartu Anggota Print Layout, sized for a lanyard badge (90mm x 140mm), centered on the printed page */
             <div className="mx-auto bg-white print-color-exact" style={{ width: "90mm", height: "140mm" }}>
               <div className="relative flex h-full w-full flex-col items-center overflow-hidden rounded-2xl border-2 border-slate-200 px-4 pt-5 pb-10">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -1757,7 +1757,7 @@ export function MemberDetailPage({ memberId }: MemberDetailPageProps) {
                 <div className="border-2 border-dashed border-slate-300 rounded-2xl p-6 bg-slate-50/50 font-mono text-xs text-slate-700 space-y-4">
                   <div className="text-center border-b-2 border-double border-slate-400 pb-3">
                     <h4 className="font-bold text-sm uppercase text-slate-800">{coopName}</h4>
-                    <p className="text-[10px] text-slate-500 mt-0.5">{coopAddress} — Badan Hukum No: {coopLegal}</p>
+                    <p className="text-[10px] text-slate-500 mt-0.5">{coopAddress}, Badan Hukum No: {coopLegal}</p>
                     <p className="text-xs font-bold text-primary mt-2 uppercase tracking-wider">BUKU MUTASI SIMPANAN ANGGOTA</p>
                     <p className="text-[10px] text-slate-400">Dicetak: {new Date().toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric" })}</p>
                   </div>

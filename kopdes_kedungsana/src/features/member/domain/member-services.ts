@@ -16,7 +16,7 @@ export interface SavingsBreakdown {
 }
 
 /**
- * Saldo pokok/wajib/sukarela s.d. akhir tahun buku `year` — aturan yang
+ * Saldo pokok/wajib/sukarela s.d. akhir tahun buku `year`, aturan yang
  * dipakai SHU dan Spreadsheet Live. Sukarela hanya dihitung dari setoran
  * bulanan (bukan baris POKOK).
  */
@@ -48,7 +48,7 @@ export interface AnnualSavingsSummary extends SavingsBreakdown {
  * Catatan: berbeda dari summarizeSavingsUpToYear, di sini sukarela ikut
  * menjumlahkan voluntary_saving baris POKOK (perilaku laporan sejak awal;
  * data saat ini tidak punya nilai tersebut), dan investasi dihitung
- * kumulatif s.d. `year` — bukan hanya tahun `year` seperti di SHU.
+ * kumulatif s.d. `year`, bukan hanya tahun `year` seperti di SHU.
  */
 export const summarizeAnnualSavings = (
   savings: MemberMonthlySaving[],

@@ -219,7 +219,7 @@ export function AdminShell({ children }: AdminShellProps) {
           </div>
 
           <div className="border-t border-white/10 pt-4 space-y-1">
-            {/* Pengaturan — bottom fixed */}
+            {/* Pengaturan (bottom fixed) */}
             <Link
               href="/admin/pengaturan"
               className={`flex items-center rounded-xl px-3 py-2 text-sm transition-colors ${

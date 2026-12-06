@@ -1,4 +1,4 @@
--- 0002 — Keamanan: Row Level Security (RLS) dan policy semua tabel aplikasi.
+-- 0002: Keamanan, Row Level Security (RLS) dan policy semua tabel aplikasi.
 -- Jalankan setelah 0001_schema.sql. Aman dijalankan ulang.
 --
 -- Hasil akhir:

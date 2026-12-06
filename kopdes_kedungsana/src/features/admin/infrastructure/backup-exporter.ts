@@ -29,7 +29,7 @@ const toCellValue = (value: unknown): string | number | boolean => {
   }
 
   if (typeof text === "string" && text.length > MAX_CELL_TEXT_LENGTH) {
-    return `${text.slice(0, MAX_CELL_TEXT_LENGTH)}...[DIPOTONG, panjang asli ${text.length} karakter — nilai ini kemungkinan base64/data URL, tidak muat di satu sel Excel]`;
+    return `${text.slice(0, MAX_CELL_TEXT_LENGTH)}...[DIPOTONG, panjang asli ${text.length} karakter; nilai ini kemungkinan base64/data URL, tidak muat di satu sel Excel]`;
   }
 
   return text;
@@ -63,7 +63,7 @@ const buildRawTableSheet = (
 };
 
 /**
- * Raw database dump only — one sheet per table, unformatted, for
+ * Raw database dump only, one sheet per table, unformatted, for
  * restorability. Kept separate from the RAT bundle (buildRatReportWorkbook)
  * so an admin who only wants the raw data doesn't have to wade through
  * formatted report sheets in the same file, and vice versa.
@@ -103,7 +103,7 @@ const fetchWholeTable = async (table: string): Promise<Record<string, unknown>[]
 };
 
 /**
- * Formatted RAT report only (Simpanan + Daftar SHU) — same sheets Quick
+ * Formatted RAT report only (Simpanan + Daftar SHU), same sheets Quick
  * SHU's "Ekspor Semua Laporan (Bundel RAT)" button produces.
  */
 export const buildRatReportWorkbook = async (): Promise<ExcelJS.Workbook> => {

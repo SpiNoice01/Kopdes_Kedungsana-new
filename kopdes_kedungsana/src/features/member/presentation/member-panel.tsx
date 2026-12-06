@@ -255,7 +255,7 @@ export function MemberPanel() {
         result.birthDate = `${year}-${month}-${day}`;
 
         // Extract the place (everything before the date on that line). Prefer
-        // splitting on the last ":" when present — the colon survives OCR far
+        // splitting on the last ":" when present, the colon survives OCR far
         // more reliably than the label text itself, which can fuse with nearby
         // characters (e.g. "Tempat/Tgl Lahir" -> "TempatTgiiahir") and cause the
         // label-stripping regex below to cut in the wrong place.
@@ -325,8 +325,8 @@ export function MemberPanel() {
       result.gender = "laki-laki";
     }
 
-    // 5. EXTRACT ALAMAT LENGKAP (component-based: each sub-field — Alamat, RT/RW,
-    // Kel/Desa, Kecamatan — is read from its own line independently, so extraction
+    // 5. EXTRACT ALAMAT LENGKAP (component-based: each sub-field (Alamat, RT/RW,
+    // Kel/Desa, Kecamatan) is read from its own line independently, so extraction
     // doesn't depend on an "Agama" line existing right after the address block).
     // Label matching anchors on whichever part of each label survives OCR most
     // reliably (e.g. "RT" alone, "Desa" alone) instead of the full label, because
@@ -376,7 +376,7 @@ export function MemberPanel() {
     );
 
     // RT/RW: anchor on the standalone "RT" token (very OCR-stable) and pull the
-    // digit pair straight from that line — "RW" itself is frequently misread
+    // digit pair straight from that line, "RW" itself is frequently misread
     // (e.g. "AW"), so we don't require it to match at all. Also check the next
     // line, since some OCR engines (e.g. OCR.space) put the label and value on
     // separate lines instead of the same one.
@@ -392,7 +392,7 @@ export function MemberPanel() {
       ? `${rtRwDigitMatch[1].padStart(3, "0")}/${rtRwDigitMatch[2].padStart(3, "0")}`
       : "";
 
-    // Kel/Desa: anchor on "desa"/"kelurahan" alone — "Kel" is frequently misread
+    // Kel/Desa: anchor on "desa"/"kelurahan" alone, "Kel" is frequently misread
     // (e.g. "Kal") while "Desa" itself tends to survive intact.
     const kelDesa = stripTrailingNoise(
       extractLabelValue(/kel\s*[/|I1l\\]?\s*desa|kelurahan|desa/i)
@@ -448,7 +448,7 @@ export function MemberPanel() {
       }
     }
 
-    // 7. EXTRACT AGAMA. Pakai extractLabelValue (bukan cek baris yang sama saja) —
+    // 7. EXTRACT AGAMA. Pakai extractLabelValue (bukan cek baris yang sama saja),
     // OCR.space sering naruh label dan nilai di baris terpisah (mis. "Agama" lalu
     // ": ISLAM" di baris berikutnya), dan tanpa fallback ke baris berikutnya ini
     // gagal diam-diam (kebetulan tidak kelihatan sebelumnya karena default-nya
@@ -476,7 +476,7 @@ export function MemberPanel() {
       }
     }
 
-    // 9. EXTRACT PEKERJAAN. Sama seperti Agama di atas — pakai extractLabelValue
+    // 9. EXTRACT PEKERJAAN. Sama seperti Agama di atas, pakai extractLabelValue
     // supaya nilai yang ada di baris berikutnya (bukan di baris label yang sama)
     // tetap ketemu.
     const cleanPekerjaan = extractLabelValue(/pekerjaan|pekerja/i).toUpperCase();
