@@ -2,22 +2,39 @@ import type { KopdesSettings } from "@/src/features/settings/domain/settings";
 
 export interface ShuPools {
   netShu: number;
+  /** Pos yang dibagikan ke anggota (Jasa Modal + Jasa Usaha). */
   danaAnggota: number;
+  /** Enam pos lain adalah dana organisasi, tidak dibagi per anggota. */
+  cadangan: number;
+  pengurus: number;
+  karyawan: number;
+  pendidikan: number;
+  pmdk: number;
+  sosial: number;
 }
 
 /**
- * Sizes the Dana Anggota pos from the fiscal year's net SHU (entered by the
- * treasurer from the income statement, see fiscal_year_shu). The other six
- * pos (Cadangan, Pengurus, ...) are organisational funds and are never split
- * per member.
+ * Sizes every SHU pos from the fiscal year's net SHU (entered by the
+ * treasurer from the income statement, see fiscal_year_shu). Only Dana
+ * Anggota is split per member; the other six pos (Cadangan, Pengurus, ...)
+ * are organisational funds and are never split per member.
  */
 export const calculateShuPools = (
   netShu: number,
   settings: KopdesSettings
 ): ShuPools => {
-  const danaAnggota = Math.round((netShu * settings.pctDanaAnggota) / 100);
+  const pos = (pct: number) => Math.round((netShu * pct) / 100);
 
-  return { netShu, danaAnggota };
+  return {
+    netShu,
+    danaAnggota: pos(settings.pctDanaAnggota),
+    cadangan: pos(settings.pctCadangan),
+    pengurus: pos(settings.pctPengurus),
+    karyawan: pos(settings.pctKaryawan),
+    pendidikan: pos(settings.pctPendidikan),
+    pmdk: pos(settings.pctPmdk),
+    sosial: pos(settings.pctSosial),
+  };
 };
 
 export interface ShuBasisAmounts {

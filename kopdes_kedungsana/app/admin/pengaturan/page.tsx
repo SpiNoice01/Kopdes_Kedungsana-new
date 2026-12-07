@@ -9,7 +9,7 @@ import { getLastCommitDate } from "@/src/actions/get-build-info";
 import { authDependencies } from "@/src/features/auth/infrastructure/auth-dependencies";
 
 import { loadSettingsAsync, saveSettingsAsync, defaultSettings } from "@/src/actions/settings-actions";
-import type { KopdesSettings } from "@/src/features/settings/domain/settings";
+import { isShuAllocationValid, totalShuAllocationPct, type KopdesSettings } from "@/src/features/settings/domain/settings";
 import { parseBackupWorkbook, performDatabaseRestore } from "@/src/features/admin/infrastructure/database-restore";
 import type { ParsedRestoreData, RestoreSummary } from "@/src/features/admin/infrastructure/database-restore";
 
@@ -147,10 +147,8 @@ export default function PengaturanPage() {
   // previously unvalidated, see docs/Backlog_Fitur_Plug_and_Play.md item 8).
   // Tolerance guards against float rounding artifacts (e.g. 0.1+0.2), not a
   // real allowance for an actually-wrong total.
-  const pctTotal =
-    form.pctCadangan + form.pctDanaAnggota + form.pctPengurus +
-    form.pctKaryawan + form.pctPendidikan + form.pctPmdk + form.pctSosial;
-  const isPctTotalValid = Math.abs(pctTotal - 100) < 0.01;
+  const pctTotal = totalShuAllocationPct(form);
+  const isPctTotalValid = isShuAllocationValid(form);
 
   const handleSave = async () => {
     if (!isPctTotalValid) return; // belt-and-suspenders, the button that opens this flow is already gated

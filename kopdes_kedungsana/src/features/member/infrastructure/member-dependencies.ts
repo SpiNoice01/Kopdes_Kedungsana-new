@@ -10,10 +10,12 @@ import { GetMembersUseCase } from "../application/get-members-use-case";
 import { UpdateMemberPhotoUseCase } from "../application/update-member-photo-use-case";
 import { UpdateMemberStatusUseCase } from "../application/update-member-status-use-case";
 import { UpdateMemberProfileUseCase } from "../application/update-member-profile-use-case";
+import { ScanKtpUseCase } from "../application/scan-ktp-use-case";
 import { GetCooperativeStatsUseCase } from "../application/get-cooperative-stats-use-case";
 import { GetMemberLedgersUseCase } from "../application/get-member-ledgers-use-case";
 import { loadSettingsAsync } from "@/src/actions/settings-actions";
 import { SupabaseMemberRepository } from "./supabase-member-repository";
+import { OcrSpaceKtpOcrService } from "./ocr-space-ktp-ocr-service";
 
 const memberRepository = new SupabaseMemberRepository();
 const getMembersUseCase = new GetMembersUseCase(memberRepository);
@@ -26,6 +28,7 @@ export const memberDependencies = {
   getMemberByIdUseCase: new GetMemberByIdUseCase(memberRepository),
   getMemberMonthlySavingsUseCase,
   addMemberByKtpUseCase: new AddMemberByKtpUseCase(memberRepository),
+  scanKtpUseCase: new ScanKtpUseCase(new OcrSpaceKtpOcrService()),
   addMemberMonthlySavingUseCase: new AddMemberMonthlySavingUseCase(
     memberRepository,
   ),

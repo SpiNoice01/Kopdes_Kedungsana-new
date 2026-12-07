@@ -1,4 +1,5 @@
 import type { Member } from "../domain/member";
+import type { MemberMonthlySaving } from "../domain/member-monthly-saving";
 import type { MemberRepository } from "../domain/member-repository";
 import { todayLocalDateString } from "@/src/utils/local-date";
 
@@ -17,10 +18,16 @@ export type AddMemberByKtpPayload = {
   religion?: string;
   maritalStatus?: string;
   occupation?: string;
+
+  /**
+   * Nominal Simpanan Pokok yang langsung dicatat saat pendaftaran (bila bukti
+   * pembayaran diunggah). Diisi dari Pengaturan; kosong = pokok dibayar nanti.
+   */
+  principalSavingAmount?: number;
 };
 
 type AddMemberByKtpResult =
-  | { success: true; member: Member }
+  | { success: true; member: Member; principalSaving: MemberMonthlySaving | null }
   | { success: false; message: string };
 
 const normalizeNik = (nik: string): string => nik.replace(/\D/g, "");
@@ -101,9 +108,25 @@ export class AddMemberByKtpUseCase {
     });
     await this.memberRepository.add(member);
 
+    let principalSaving: MemberMonthlySaving | null = null;
+    const principalAmount = Number(payload.principalSavingAmount ?? 0);
+    if (principalAmount > 0) {
+      principalSaving = {
+        id: crypto.randomUUID(),
+        memberId: member.id,
+        period: "POKOK",
+        requiredSaving: principalAmount,
+        voluntarySaving: 0,
+        totalSaving: principalAmount,
+        inputDate: todayLocalDateString(),
+      };
+      await this.memberRepository.addMonthlySaving(principalSaving);
+    }
+
     return {
       success: true,
       member,
+      principalSaving,
     };
   }
 }

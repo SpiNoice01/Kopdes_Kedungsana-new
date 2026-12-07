@@ -14,7 +14,7 @@ import { memberDependencies } from "../infrastructure/member-dependencies";
 import { defaultSettings, loadSettingsAsync } from "@/src/actions/settings-actions";
 import type { KopdesSettings } from "@/src/features/settings/domain/settings";
 import { formatCurrency, formatDate, formatPeriod, formatSignatoryName } from "@/src/utils/formatters";
-import { calculateArrears } from "../domain/member-services";
+import { calculateArrears, calculateMemberRefund, totalPrincipalSavingPaid } from "../domain/member-services";
 
 type MemberDetailPageProps = {
   memberId: string;
@@ -35,8 +35,6 @@ type FeedbackState = {
   message: string;
   isError: boolean;
 };
-
-const principalSavingAmount = 100_000;
 
 const currentPeriod = (): string => {
   const currentDate = new Date();
@@ -190,6 +188,11 @@ export function MemberDetailPage({ memberId }: MemberDetailPageProps) {
     }
     return calculateArrears(member, monthlySavings, settings);
   }, [member, monthlySavings, settings]);
+
+  // Nominal pokok untuk pembayaran baru (dari Pengaturan), dan pokok yang sudah
+  // benar-benar tercatat untuk anggota ini (dipakai di saldo & dokumen cetak).
+  const principalSavingTarget = settings?.principalSavingAmount ?? defaultSettings.principalSavingAmount;
+  const principalSavingPaid = useMemo(() => totalPrincipalSavingPaid(monthlySavings), [monthlySavings]);
 
   // Identitas kop surat dokumen cetak, diambil dari Pengaturan.
   const coopName = settings?.cooperativeName || defaultSettings.cooperativeName;
@@ -466,14 +469,14 @@ export function MemberDetailPage({ memberId }: MemberDetailPageProps) {
       const result = await memberDependencies.addMemberMonthlySavingUseCase.execute({
         memberId,
         period: "POKOK",
-        requiredSaving: principalSavingAmount,
+        requiredSaving: principalSavingTarget,
         voluntarySaving: 0,
       });
 
       if (result.success) {
         const latestSavings = await memberDependencies.getMemberMonthlySavingsUseCase.execute(memberId);
         setMonthlySavings(latestSavings);
-        addAuditLog("SAVING_ADD", `Pembayaran Simpanan Pokok sebesar Rp 100.000 divalidasi untuk anggota [${member?.name || "Tidak Diketahui"}] dengan ID ${memberId}`, "success");
+        addAuditLog("SAVING_ADD", `Pembayaran Simpanan Pokok sebesar ${formatCurrency(principalSavingTarget)} divalidasi untuk anggota [${member?.name || "Tidak Diketahui"}] dengan ID ${memberId}`, "success");
         setFeedbackState({ message: "Simpanan Pokok berhasil divalidasi!", isError: false });
       } else {
         setFeedbackState({ message: result.message, isError: true });
@@ -511,20 +514,14 @@ export function MemberDetailPage({ memberId }: MemberDetailPageProps) {
     );
   }
 
-  // Calculated values for liquidation simulations
-  // Exclude the "POKOK" row here, its requiredSaving is the flat principal
-  // amount already counted separately via principalSavingAmount below.
-  // Folding it into totalWajib too would double-count Simpanan Pokok in the
-  // refund calculation and the printed liquidation document.
-  const totalWajib = monthlySavings
-    .filter((s) => s.period !== "POKOK")
-    .reduce((sum, s) => sum + s.requiredSaving, 0);
-  const totalSukarela = monthlySavings
-    .filter((s) => s.period !== "POKOK")
-    .reduce((sum, s) => sum + s.voluntarySaving, 0);
-  const totalInvestasi = investments.reduce((sum, inv) => sum + inv.amount, 0);
-  const totalRefundable = principalSavingAmount + totalWajib + totalSukarela + totalInvestasi;
-  const netRefundAmount = Math.max(0, totalRefundable - arrearsInfo.arrears);
+  // Hak pengembalian dana (simulasi likuidasi), aturannya di domain.
+  const {
+    wajib: totalWajib,
+    sukarela: totalSukarela,
+    investasi: totalInvestasi,
+    totalRefundable,
+    netRefund: netRefundAmount,
+  } = calculateMemberRefund(monthlySavings, investments, arrearsInfo.arrears);
 
   return (
     <>
@@ -712,7 +709,7 @@ export function MemberDetailPage({ memberId }: MemberDetailPageProps) {
                 />
                 <p className="text-sm text-slate-600">
                   Nominal simpanan pokok ditetapkan:{" "}
-                  <span className="font-bold">{formatCurrency(principalSavingAmount)}</span>
+                  <span className="font-bold">{formatCurrency(hasPaidPokok ? principalSavingPaid : principalSavingTarget)}</span>
                 </p>
               </div>
 
@@ -720,7 +717,7 @@ export function MemberDetailPage({ memberId }: MemberDetailPageProps) {
                 <div className="bg-slate-50 border border-slate-200 p-4 rounded-2xl flex flex-col sm:flex-row gap-4 items-start sm:items-center justify-between">
                   <div>
                     <h4 className="text-sm font-bold text-slate-800">Tindakan Validasi</h4>
-                    <p className="text-xs text-slate-600 mt-1">Klik tombol di samping untuk mencatat setoran Simpanan Pokok sebesar Rp 100.000 ke dalam buku kas koperasi.</p>
+                    <p className="text-xs text-slate-600 mt-1">Klik tombol di samping untuk mencatat setoran Simpanan Pokok sebesar {formatCurrency(principalSavingTarget)} ke dalam buku kas koperasi.</p>
                   </div>
                   <button
                     onClick={handleSavePokok}
@@ -1349,7 +1346,7 @@ export function MemberDetailPage({ memberId }: MemberDetailPageProps) {
                     <div className="p-4 space-y-2.5 text-[13px]">
                       <div className="flex justify-between border-b border-slate-100 pb-2">
                         <span className="text-slate-600">Simpanan Pokok</span>
-                        <span className="font-semibold text-slate-800">{formatCurrency(principalSavingAmount)}</span>
+                        <span className="font-semibold text-slate-800">{formatCurrency(principalSavingPaid)}</span>
                       </div>
                       <div className="flex justify-between border-b border-slate-100 pb-2">
                         <span className="text-slate-600">Total Simpanan Wajib</span>
@@ -1398,7 +1395,7 @@ export function MemberDetailPage({ memberId }: MemberDetailPageProps) {
                           totalWajib,
                           totalSukarela,
                           totalInvestasi,
-                          totalPokok: principalSavingAmount,
+                          totalPokok: principalSavingPaid,
                           totalRecap,
                           arrears: arrearsInfo.arrears,
                           netRefund: netRefundAmount
@@ -1516,7 +1513,7 @@ export function MemberDetailPage({ memberId }: MemberDetailPageProps) {
                 <div className="flex"><span className="w-28 text-slate-500">Status</span><span className="mr-1">:</span><span className="font-bold uppercase">{member.status}</span></div>
                 <div className="flex"><span className="w-28 text-slate-500">NIK</span><span className="mr-1">:</span><span className="font-bold">{member.nik}</span></div>
                 <div className="flex"><span className="w-28 text-slate-500">Tgl. Bergabung</span><span className="mr-1">:</span><span>{member.joinDate}</span></div>
-                <div className="flex"><span className="w-28 text-slate-500">Simpanan Pokok</span><span className="mr-1">:</span><span className="font-bold">{formatCurrency(principalSavingAmount)}</span></div>
+                <div className="flex"><span className="w-28 text-slate-500">Simpanan Pokok</span><span className="mr-1">:</span><span className="font-bold">{formatCurrency(principalSavingPaid)}</span></div>
               </div>
               <table className="w-full border-collapse text-[10px]">
                 <thead>
@@ -1633,7 +1630,7 @@ export function MemberDetailPage({ memberId }: MemberDetailPageProps) {
               </p>
 
               <div className="border-2 border-slate-400 p-4 bg-slate-50 font-mono text-[11px] space-y-2">
-                <div className="flex justify-between"><span>1. Saldo Pengembalian Simpanan Pokok</span><span>{formatCurrency(principalSavingAmount)}</span></div>
+                <div className="flex justify-between"><span>1. Saldo Pengembalian Simpanan Pokok</span><span>{formatCurrency(principalSavingPaid)}</span></div>
                 <div className="flex justify-between"><span>2. Saldo Pengembalian Simpanan Wajib</span><span>{formatCurrency(activePrintJob.data.totalWajib)}</span></div>
                 <div className="flex justify-between"><span>3. Saldo Pengembalian Simpanan Sukarela</span><span>{formatCurrency(activePrintJob.data.totalSukarela)}</span></div>
                 {activePrintJob.data.totalInvestasi > 0 && (
@@ -1767,7 +1764,7 @@ export function MemberDetailPage({ memberId }: MemberDetailPageProps) {
                     <div className="flex"><span className="w-28 text-slate-400">Status</span><span className="mr-1">:</span><span className="font-bold uppercase">{member.status}</span></div>
                     <div className="flex"><span className="w-28 text-slate-400">NIK</span><span className="mr-1">:</span><span className="font-bold text-slate-800">{member.nik}</span></div>
                     <div className="flex"><span className="w-28 text-slate-400">Tgl. Bergabung</span><span className="mr-1">:</span><span>{member.joinDate}</span></div>
-                    <div className="flex"><span className="w-28 text-slate-400">Simpanan Pokok</span><span className="mr-1">:</span><span className="font-bold text-slate-800">{formatCurrency(principalSavingAmount)}</span></div>
+                    <div className="flex"><span className="w-28 text-slate-400">Simpanan Pokok</span><span className="mr-1">:</span><span className="font-bold text-slate-800">{formatCurrency(principalSavingPaid)}</span></div>
                   </div>
 
                   <div className="overflow-x-auto">
@@ -1844,7 +1841,7 @@ export function MemberDetailPage({ memberId }: MemberDetailPageProps) {
                   </p>
 
                   <div className="border border-slate-300 rounded-lg p-3 bg-white font-mono text-[11px] space-y-1.5">
-                    <div className="flex justify-between"><span>1. Pengembalian Simpanan Pokok</span><span>{formatCurrency(principalSavingAmount)}</span></div>
+                    <div className="flex justify-between"><span>1. Pengembalian Simpanan Pokok</span><span>{formatCurrency(principalSavingPaid)}</span></div>
                     <div className="flex justify-between"><span>2. Pengembalian Simpanan Wajib</span><span>{formatCurrency(activePrintJob.data.totalWajib)}</span></div>
                     <div className="flex justify-between"><span>3. Pengembalian Simpanan Sukarela</span><span>{formatCurrency(activePrintJob.data.totalSukarela)}</span></div>
                     {activePrintJob.data.totalInvestasi > 0 && (

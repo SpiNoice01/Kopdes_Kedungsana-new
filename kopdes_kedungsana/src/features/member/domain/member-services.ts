@@ -9,6 +9,53 @@ export const savingYear = (saving: MemberMonthlySaving): number =>
     ? new Date(saving.inputDate).getFullYear()
     : parseInt(saving.period.split("-")[0]);
 
+/**
+ * Simpanan Pokok yang benar-benar tercatat untuk anggota (baris POKOK), bukan
+ * nominal di Pengaturan. Pengaturan hanya berlaku untuk pembayaran baru, jadi
+ * anggota lama tetap menampilkan nominal yang dulu mereka bayar.
+ */
+export const totalPrincipalSavingPaid = (savings: MemberMonthlySaving[]): number =>
+  savings
+    .filter((s) => s.period === "POKOK")
+    .reduce((sum, s) => sum + s.requiredSaving, 0);
+
+export interface MemberRefundSummary {
+  pokok: number;
+  wajib: number;
+  sukarela: number;
+  investasi: number;
+  /** Total hak dana sebelum dipotong tunggakan. */
+  totalRefundable: number;
+  /** Yang diterima anggota setelah dipotong tunggakan (tidak pernah negatif). */
+  netRefund: number;
+}
+
+/**
+ * Hak pengembalian dana saat anggota keluar: pokok + wajib + sukarela +
+ * investasi, dikurangi tunggakan simpanan wajib. Baris POKOK dihitung sekali
+ * sebagai pokok saja, tidak ikut ke wajib/sukarela.
+ */
+export const calculateMemberRefund = (
+  savings: MemberMonthlySaving[],
+  investments: MemberInvestment[],
+  arrears: number,
+): MemberRefundSummary => {
+  const monthly = savings.filter((s) => s.period !== "POKOK");
+  const pokok = totalPrincipalSavingPaid(savings);
+  const wajib = monthly.reduce((sum, s) => sum + s.requiredSaving, 0);
+  const sukarela = monthly.reduce((sum, s) => sum + s.voluntarySaving, 0);
+  const investasi = investments.reduce((sum, inv) => sum + inv.amount, 0);
+  const totalRefundable = pokok + wajib + sukarela + investasi;
+  return {
+    pokok,
+    wajib,
+    sukarela,
+    investasi,
+    totalRefundable,
+    netRefund: Math.max(0, totalRefundable - arrears),
+  };
+};
+
 export interface SavingsBreakdown {
   pokok: number;
   wajib: number;

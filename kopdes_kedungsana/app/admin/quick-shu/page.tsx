@@ -41,7 +41,7 @@ import { useEffect } from "react";
 import { authDependencies } from "@/src/features/auth/infrastructure/auth-dependencies";
 import { notifySessionExpired } from "@/src/features/admin/presentation/session-expired-modal";
 import { loadSettingsAsync, defaultSettings } from "@/src/actions/settings-actions";
-import type { KopdesSettings } from "@/src/features/settings/domain/settings";
+import { isShuAllocationValid, totalShuAllocationPct, type KopdesSettings } from "@/src/features/settings/domain/settings";
 
 export default function QuickShuPage() {
   const [activeTab, setActiveTab] = useState<"shu" | "simpanan">("shu");
@@ -119,20 +119,19 @@ export default function QuickShuPage() {
   const pctPmdk = settings.pctPmdk;
   const pctSosial = settings.pctSosial;
 
-  const totalPercentage = useMemo(() => {
-    return pctCadangan + pctDanaAnggota + pctPengurus + pctKaryawan + pctPendidikan + pctPmdk + pctSosial;
-  }, [pctCadangan, pctDanaAnggota, pctPengurus, pctKaryawan, pctPendidikan, pctPmdk, pctSosial]);
-  // Same tolerance as the Pengaturan save gate, so a total that page accepts
-  // never shows up here as invalid due to float rounding (e.g. 0.1+0.2).
-  const isPctTotalValid = Math.abs(totalPercentage - 100) < 0.01;
+  // Aturan total 100% dan nominal tiap pos ada di domain (sama dengan
+  // validasi simpan di Pengaturan dan ekspor RAT).
+  const totalPercentage = totalShuAllocationPct(settings);
+  const isPctTotalValid = isShuAllocationValid(settings);
 
-  // Real-time Rupiah calculations
-  const valCadangan = useMemo(() => Math.round((netShuAmount * pctCadangan) / 100), [netShuAmount, pctCadangan]);
-  const valPengurus = useMemo(() => Math.round((netShuAmount * pctPengurus) / 100), [netShuAmount, pctPengurus]);
-  const valKaryawan = useMemo(() => Math.round((netShuAmount * pctKaryawan) / 100), [netShuAmount, pctKaryawan]);
-  const valPendidikan = useMemo(() => Math.round((netShuAmount * pctPendidikan) / 100), [netShuAmount, pctPendidikan]);
-  const valPmdk = useMemo(() => Math.round((netShuAmount * pctPmdk) / 100), [netShuAmount, pctPmdk]);
-  const valSosial = useMemo(() => Math.round((netShuAmount * pctSosial) / 100), [netShuAmount, pctSosial]);
+  const {
+    cadangan: valCadangan,
+    pengurus: valPengurus,
+    karyawan: valKaryawan,
+    pendidikan: valPendidikan,
+    pmdk: valPmdk,
+    sosial: valSosial,
+  } = shuPools;
 
   // Compute calculated metrics for each row in real-time
   const computedRows = useMemo(() => {
