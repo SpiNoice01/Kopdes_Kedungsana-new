@@ -1,22 +1,17 @@
 -- 0003: Role-Based Access Control (RBAC) pengurus.
 -- Jalankan setelah 0002_security.sql. Aman dijalankan ulang.
 --
--- Role yang dikenal:
---   superadmin   Kelola akun & role, restore backup, semua akses.
---   ketua        Semua akses lihat, input transaksi (cadangan Bendahara),
---                nonaktifkan anggota, ubah Pengaturan.
---   wakil_ketua  Semua akses lihat, kelola data anggota.
---   sekretaris   Semua akses lihat, kelola data anggota, ubah Pengaturan.
---   bendahara    Semua akses lihat, kelola data anggota, input transaksi,
---                isi SHU Bersih, nonaktifkan anggota.
+-- Role yang dikenal: superadmin dan admin (semua pengurus).
 --
--- Matriks yang ditegakkan di database (semua role: SELECT semua tabel,
--- INSERT/UPDATE members, INSERT audit_logs):
---   member_monthly_savings, member_investments,
---   member_service_contributions  INSERT/UPDATE  superadmin, ketua, bendahara
---   fiscal_year_shu               INSERT/UPDATE  superadmin, bendahara
---   cooperative_settings          UPDATE         superadmin, ketua, sekretaris
---   members.status (kolom)        UPDATE         superadmin, ketua, bendahara
+-- Kedua role boleh melakukan semua pekerjaan operasional: membaca
+-- semua tabel, menambah/mengubah anggota (termasuk status), mencatat
+-- transaksi simpanan/investasi/jasa, mengisi SHU Bersih, dan menulis log.
+-- Khusus superadmin:
+--   cooperative_settings UPDATE   ubah Pengaturan (ditegakkan di sini)
+--   audit_logs SELECT             lihat Log Aktivitas (Admin hanya catatan
+--                                 BACKUP_DOWNLOAD miliknya sendiri)
+--   kelola akun & role            hanya lewat service role (Kelola Pengguna)
+--   restore backup                dibatasi di aplikasi (halaman Pengaturan)
 --
 -- Akun login yang TIDAK punya baris aktif di user_roles tidak bisa membaca
 -- maupun menulis data apa pun. Role hanya bisa diubah lewat service role
@@ -34,12 +29,21 @@ BEGIN;
 -- 1. Tabel role per akun.
 CREATE TABLE IF NOT EXISTS public.user_roles (
     user_id uuid PRIMARY KEY REFERENCES auth.users(id) ON DELETE CASCADE,
-    role text NOT NULL CHECK (role IN ('superadmin', 'ketua', 'wakil_ketua', 'sekretaris', 'bendahara')),
+    role text NOT NULL CHECK (role IN ('superadmin', 'admin')),
     full_name text,
     is_active boolean NOT NULL DEFAULT true,
     created_at timestamptz DEFAULT now() NOT NULL,
     updated_at timestamptz DEFAULT now() NOT NULL
 );
+
+-- Versi awal file ini memakai lima jabatan (superadmin, ketua, wakil_ketua,
+-- sekretaris, bendahara). Bila tabel sudah dibuat dengan versi itu, semua
+-- jabatan selain superadmin dijadikan admin dan CHECK-nya diganti.
+ALTER TABLE public.user_roles DROP CONSTRAINT IF EXISTS user_roles_role_check;
+UPDATE public.user_roles SET role = 'admin', updated_at = now()
+WHERE role NOT IN ('superadmin', 'admin');
+ALTER TABLE public.user_roles
+  ADD CONSTRAINT user_roles_role_check CHECK (role IN ('superadmin', 'admin'));
 
 ALTER TABLE public.user_roles ENABLE ROW LEVEL SECURITY;
 
@@ -105,7 +109,7 @@ BEGIN
 END $$;
 
 -- (SELECT fungsi()) dievaluasi sekali per query, bukan per baris.
--- Semua role pengurus: baca semua tabel aplikasi.
+-- Semua role pengurus: baca semua tabel aplikasi (audit_logs diatur terpisah di bawah).
 CREATE POLICY "pengurus select" ON public.members
 FOR SELECT TO authenticated USING ((SELECT public.current_app_role()) IS NOT NULL);
 CREATE POLICY "pengurus select" ON public.member_monthly_savings
@@ -118,66 +122,52 @@ CREATE POLICY "pengurus select" ON public.fiscal_year_shu
 FOR SELECT TO authenticated USING ((SELECT public.current_app_role()) IS NOT NULL);
 CREATE POLICY "pengurus select" ON public.cooperative_settings
 FOR SELECT TO authenticated USING ((SELECT public.current_app_role()) IS NOT NULL);
-CREATE POLICY "pengurus select" ON public.audit_logs
-FOR SELECT TO authenticated USING ((SELECT public.current_app_role()) IS NOT NULL);
 
--- Data anggota: semua role pengurus (status dijaga trigger di langkah 5).
+-- Data anggota, transaksi, dan SHU Bersih: semua role pengurus.
 CREATE POLICY "pengurus insert" ON public.members
 FOR INSERT TO authenticated WITH CHECK ((SELECT public.current_app_role()) IS NOT NULL);
 CREATE POLICY "pengurus update" ON public.members
 FOR UPDATE TO authenticated USING ((SELECT public.current_app_role()) IS NOT NULL);
+CREATE POLICY "pengurus insert" ON public.member_monthly_savings
+FOR INSERT TO authenticated WITH CHECK ((SELECT public.current_app_role()) IS NOT NULL);
+CREATE POLICY "pengurus update" ON public.member_monthly_savings
+FOR UPDATE TO authenticated USING ((SELECT public.current_app_role()) IS NOT NULL);
+CREATE POLICY "pengurus insert" ON public.member_investments
+FOR INSERT TO authenticated WITH CHECK ((SELECT public.current_app_role()) IS NOT NULL);
+CREATE POLICY "pengurus update" ON public.member_investments
+FOR UPDATE TO authenticated USING ((SELECT public.current_app_role()) IS NOT NULL);
+CREATE POLICY "pengurus insert" ON public.member_service_contributions
+FOR INSERT TO authenticated WITH CHECK ((SELECT public.current_app_role()) IS NOT NULL);
+CREATE POLICY "pengurus update" ON public.member_service_contributions
+FOR UPDATE TO authenticated USING ((SELECT public.current_app_role()) IS NOT NULL);
+CREATE POLICY "pengurus insert" ON public.fiscal_year_shu
+FOR INSERT TO authenticated WITH CHECK ((SELECT public.current_app_role()) IS NOT NULL);
+CREATE POLICY "pengurus update" ON public.fiscal_year_shu
+FOR UPDATE TO authenticated USING ((SELECT public.current_app_role()) IS NOT NULL);
 
--- Transaksi uang: Bendahara, Ketua (cadangan), Superadmin.
-CREATE POLICY "transaksi insert" ON public.member_monthly_savings
-FOR INSERT TO authenticated WITH CHECK ((SELECT public.has_app_role('superadmin', 'ketua', 'bendahara')));
-CREATE POLICY "transaksi update" ON public.member_monthly_savings
-FOR UPDATE TO authenticated USING ((SELECT public.has_app_role('superadmin', 'ketua', 'bendahara')));
-CREATE POLICY "transaksi insert" ON public.member_investments
-FOR INSERT TO authenticated WITH CHECK ((SELECT public.has_app_role('superadmin', 'ketua', 'bendahara')));
-CREATE POLICY "transaksi update" ON public.member_investments
-FOR UPDATE TO authenticated USING ((SELECT public.has_app_role('superadmin', 'ketua', 'bendahara')));
-CREATE POLICY "transaksi insert" ON public.member_service_contributions
-FOR INSERT TO authenticated WITH CHECK ((SELECT public.has_app_role('superadmin', 'ketua', 'bendahara')));
-CREATE POLICY "transaksi update" ON public.member_service_contributions
-FOR UPDATE TO authenticated USING ((SELECT public.has_app_role('superadmin', 'ketua', 'bendahara')));
-
--- SHU Bersih: Bendahara, Superadmin.
-CREATE POLICY "shu insert" ON public.fiscal_year_shu
-FOR INSERT TO authenticated WITH CHECK ((SELECT public.has_app_role('superadmin', 'bendahara')));
-CREATE POLICY "shu update" ON public.fiscal_year_shu
-FOR UPDATE TO authenticated USING ((SELECT public.has_app_role('superadmin', 'bendahara')));
-
--- Pengaturan: Ketua, Sekretaris, Superadmin.
+-- Pengaturan: hanya Superadmin.
 CREATE POLICY "pengaturan update" ON public.cooperative_settings
-FOR UPDATE TO authenticated USING ((SELECT public.has_app_role('superadmin', 'ketua', 'sekretaris')));
+FOR UPDATE TO authenticated USING ((SELECT public.has_app_role('superadmin')));
 
--- Log aktivitas: semua role pengurus boleh menulis (append-only dari 0002).
+-- Log aktivitas: semua role pengurus boleh menulis (append-only dari 0002),
+-- tetapi hanya Superadmin yang boleh membaca semuanya. Admin hanya bisa
+-- membaca catatan BACKUP_DOWNLOAD miliknya sendiri, yang dipakai popup
+-- backup harian untuk tahu apakah backup hari ini sudah dilakukan.
 CREATE POLICY "pengurus insert" ON public.audit_logs
 FOR INSERT TO authenticated WITH CHECK ((SELECT public.current_app_role()) IS NOT NULL);
+CREATE POLICY "superadmin select" ON public.audit_logs
+FOR SELECT TO authenticated USING ((SELECT public.has_app_role('superadmin')));
+CREATE POLICY "own backup select" ON public.audit_logs
+FOR SELECT TO authenticated USING (
+  (SELECT public.current_app_role()) IS NOT NULL
+  AND action = 'BACKUP_DOWNLOAD'
+  AND username = (SELECT auth.jwt() ->> 'email')
+);
 
--- 5. Status keanggotaan (nonaktifkan / aktifkan kembali) hanya boleh diubah
---    Ketua, Bendahara, atau Superadmin. RLS bekerja per baris, jadi
---    pembatasan per kolom ini memakai trigger. Service role dan SQL Editor
---    (bukan role authenticated) tidak dibatasi.
-CREATE OR REPLACE FUNCTION public.guard_member_status_change()
-RETURNS trigger
-LANGUAGE plpgsql
-AS $$
-BEGIN
-  IF current_user = 'authenticated'
-     AND NEW.status IS DISTINCT FROM OLD.status
-     AND NOT public.has_app_role('superadmin', 'ketua', 'bendahara') THEN
-    RAISE EXCEPTION 'Hanya Ketua, Bendahara, atau Superadmin yang boleh mengubah status keanggotaan.'
-      USING ERRCODE = '42501';
-  END IF;
-  RETURN NEW;
-END;
-$$;
-
+-- 5. Versi awal file ini membatasi perubahan status anggota lewat trigger.
+--    Sekarang semua role boleh, jadi trigger itu dihapus bila masih ada.
 DROP TRIGGER IF EXISTS guard_member_status_change ON public.members;
-CREATE TRIGGER guard_member_status_change
-BEFORE UPDATE ON public.members
-FOR EACH ROW EXECUTE FUNCTION public.guard_member_status_change();
+DROP FUNCTION IF EXISTS public.guard_member_status_change();
 
 -- 6. Log aktivitas mencatat role pelaku. Diisi database dari sesi yang
 --    login, bukan dari browser, jadi tidak bisa dipalsukan.

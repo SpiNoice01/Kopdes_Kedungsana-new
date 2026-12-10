@@ -6,69 +6,60 @@
  * sini dipakai UI untuk menyembunyikan/menonaktifkan tombol supaya pengurus
  * tidak mencoba aksi yang pasti ditolak.
  *
- * Semua role boleh: melihat semua halaman, mencetak/mengekspor, download
- * backup, serta menambah/mengubah data anggota. Pembatasan hanya pada aksi
- * di bawah ini.
+ * Dua peran: Superadmin dan Admin (semua pengurus). Admin boleh melakukan
+ * semua pekerjaan operasional koperasi (data anggota, transaksi, SHU,
+ * laporan, unduh backup). Hanya aksi di bawah ini yang khusus Superadmin.
  */
-export const APP_ROLES = ["superadmin", "ketua", "wakil_ketua", "sekretaris", "bendahara"] as const;
+export const APP_ROLES = ["superadmin", "admin"] as const;
 
 export type AppRole = (typeof APP_ROLES)[number];
 
 export const ROLE_LABELS: Record<AppRole, string> = {
   superadmin: "Superadmin",
-  ketua: "Ketua",
-  wakil_ketua: "Wakil Ketua",
-  sekretaris: "Sekretaris",
-  bendahara: "Bendahara",
+  admin: "Admin",
 };
 
 export type Permission =
-  /** Simpanan Pokok, Wajib, Sukarela, Investasi, Partisipasi Jasa. */
-  | "transaksi_simpanan"
-  /** Mengisi SHU Bersih tahun buku. */
-  | "isi_shu_bersih"
-  /** Menonaktifkan / mengaktifkan kembali anggota. */
-  | "ubah_status_anggota"
   /** Mengubah semua isian halaman Pengaturan. */
   | "ubah_pengaturan"
   /** Restore database dari berkas backup. */
   | "restore_backup"
   /** Membuat akun, mengatur role, menonaktifkan akun pengurus. */
-  | "kelola_pengguna";
+  | "kelola_pengguna"
+  /** Membuka halaman Log Aktivitas. */
+  | "lihat_log_aktivitas";
 
 export const PERMISSION_ROLES: Record<Permission, readonly AppRole[]> = {
-  transaksi_simpanan: ["superadmin", "ketua", "bendahara"],
-  isi_shu_bersih: ["superadmin", "bendahara"],
-  ubah_status_anggota: ["superadmin", "ketua", "bendahara"],
-  ubah_pengaturan: ["superadmin", "ketua", "sekretaris"],
+  ubah_pengaturan: ["superadmin"],
   restore_backup: ["superadmin"],
   kelola_pengguna: ["superadmin"],
+  lihat_log_aktivitas: ["superadmin"],
 };
 
 export const PERMISSION_LABELS: Record<Permission, string> = {
-  transaksi_simpanan: "Input transaksi simpanan, investasi, jasa",
-  isi_shu_bersih: "Isi SHU Bersih",
-  ubah_status_anggota: "Nonaktifkan / aktifkan anggota",
+  kelola_pengguna: "Kelola akun & peran pengurus",
   ubah_pengaturan: "Ubah Pengaturan",
   restore_backup: "Restore dari backup",
-  kelola_pengguna: "Kelola akun & jabatan",
+  lihat_log_aktivitas: "Lihat Log Aktivitas",
 };
 
-/** Hak yang dimiliki semua jabatan, ditampilkan bersama matriks di atas. */
+/** Hak yang dimiliki semua peran, ditampilkan bersama matriks di atas. */
 export const SHARED_ACCESS_LABELS: readonly string[] = [
-  "Lihat semua data, laporan, dan Log Aktivitas",
-  "Tambah anggota (scan KTP) & edit profil anggota",
+  "Lihat semua data dan laporan",
+  "Tambah anggota (scan KTP), edit profil, nonaktifkan / aktifkan anggota",
+  "Input Simpanan Pokok, Wajib, Sukarela, Investasi, Partisipasi Jasa",
+  "Isi SHU Bersih",
   "Cetak kartu, kwitansi, buku mutasi, laporan & ekspor Excel",
   "Unduh backup",
 ];
 
-export const isAppRole =(value: unknown): value is AppRole =>
+export const isAppRole = (value: unknown): value is AppRole =>
   typeof value === "string" && (APP_ROLES as readonly string[]).includes(value);
 
 export const hasPermission = (role: AppRole | null | undefined, permission: Permission): boolean =>
   !!role && PERMISSION_ROLES[permission].includes(role);
 
-/** Daftar jabatan yang boleh melakukan aksi, untuk pesan "hanya X yang bisa ...". */
+/** Daftar peran yang boleh melakukan aksi, untuk pesan "hanya X yang bisa ...". */
 export const describeAllowedRoles = (permission: Permission): string => {
   const labels = PERMISSION_ROLES[permission].map((role) => ROLE_LABELS[role]);
   if (labels.length <= 1) return labels[0] ?? "";

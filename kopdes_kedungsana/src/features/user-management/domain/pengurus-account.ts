@@ -1,11 +1,11 @@
 import type { AppRole } from "@/src/features/auth/domain/roles";
 
-/** Akun login seorang pengurus beserta jabatannya. */
+/** Akun login seorang pengurus beserta perannya. */
 export type PengurusAccount = {
   id: string;
   email: string;
   fullName: string;
-  /** null = akun login ada, tapi belum diberi jabatan (tidak bisa masuk panel). */
+  /** null = akun login ada, tapi belum diberi peran (tidak bisa masuk panel). */
   role: AppRole | null;
   isActive: boolean;
   lastSignInAt: string | null;

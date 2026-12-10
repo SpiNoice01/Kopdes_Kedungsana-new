@@ -5,7 +5,6 @@ import Image from "next/image";
 import { ChangeEvent, FormEvent, useEffect, useMemo, useState } from "react";
 import { addAuditLog } from "@/src/features/audit-log/infrastructure/audit-logger";
 import { SectionCard } from "@/src/shared/widgets/section-card";
-import { PermissionGate } from "@/src/features/auth/presentation/permission-gate";
 import { StatusBadge } from "@/src/shared/widgets/status-badge";
 import type { Member } from "../domain/member";
 import type { MemberMonthlySaving } from "../domain/member-monthly-saving";
@@ -715,7 +714,6 @@ export function MemberDetailPage({ memberId }: MemberDetailPageProps) {
               </div>
 
               {!hasPaidPokok && (
-                <PermissionGate permission="transaksi_simpanan" fallback="memvalidasi Simpanan Pokok">
                 <div className="bg-slate-50 border border-slate-200 p-4 rounded-2xl flex flex-col sm:flex-row gap-4 items-start sm:items-center justify-between">
                   <div>
                     <h4 className="text-sm font-bold text-slate-800">Tindakan Validasi</h4>
@@ -731,11 +729,9 @@ export function MemberDetailPage({ memberId }: MemberDetailPageProps) {
                     Bayar & Validasi
                   </button>
                 </div>
-                </PermissionGate>
               )}
 
               {/* Opsional: File upload untuk bukti fisik (Hanya UI) */}
-              <PermissionGate permission="transaksi_simpanan">
               <label className="block space-y-2 text-sm mt-4">
                 <span className="font-medium text-slate-700">
                   Bukti Fisik Simpanan Pokok (Opsional)
@@ -750,7 +746,6 @@ export function MemberDetailPage({ memberId }: MemberDetailPageProps) {
                   Format: JPG/PNG/WEBP, maksimal 2MB. (Hanya untuk arsip visual)
                 </p>
               </label>
-              </PermissionGate>
 
               {principalProofUrl ? (
                 <div className="rounded-xl border border-slate-200 p-3">
@@ -861,7 +856,6 @@ export function MemberDetailPage({ memberId }: MemberDetailPageProps) {
             </div>
           </div>
 
-          <PermissionGate permission="transaksi_simpanan" fallback="mencatat Simpanan Wajib dan Sukarela">
           <form onSubmit={handleSubmit} className="grid gap-3 md:grid-cols-2">
             <label className="space-y-2 text-sm">
               <span className="font-medium text-slate-700">Periode</span>
@@ -943,7 +937,6 @@ export function MemberDetailPage({ memberId }: MemberDetailPageProps) {
               </p>
             ) : null}
           </form>
-          </PermissionGate>
         </SectionCard>
 
         <SectionCard
@@ -1040,7 +1033,6 @@ export function MemberDetailPage({ memberId }: MemberDetailPageProps) {
               )}
 
               {settings?.enableInvestasi && (
-                <PermissionGate permission="transaksi_simpanan" fallback="mencatat investasi anggota">
                 <form onSubmit={handleSubmitInvestment} className="grid gap-3 md:grid-cols-3">
                   <label className="space-y-2 text-sm">
                     <span className="font-medium text-slate-700">Tahun Buku</span>
@@ -1094,7 +1086,6 @@ export function MemberDetailPage({ memberId }: MemberDetailPageProps) {
                     </p>
                   ) : null}
                 </form>
-                </PermissionGate>
               )}
 
               {investments.length ? (
@@ -1135,7 +1126,6 @@ export function MemberDetailPage({ memberId }: MemberDetailPageProps) {
           defaultCollapsed
         >
           <div className="space-y-4">
-            <PermissionGate permission="transaksi_simpanan" fallback="mencatat partisipasi jasa usaha">
             <form onSubmit={handleSubmitServiceContribution} className="grid gap-3 md:grid-cols-3">
               <label className="space-y-2 text-sm">
                 <span className="font-medium text-slate-700">Tahun Buku</span>
@@ -1189,7 +1179,6 @@ export function MemberDetailPage({ memberId }: MemberDetailPageProps) {
                 </p>
               ) : null}
             </form>
-            </PermissionGate>
 
             {serviceContributions.length ? (
               <div className="overflow-x-auto rounded-xl border border-slate-200">
@@ -1221,7 +1210,6 @@ export function MemberDetailPage({ memberId }: MemberDetailPageProps) {
         </SectionCard>
 
         {/* Status Management Action Card */}
-        <PermissionGate permission="ubah_status_anggota" fallback="mengubah status keanggotaan" className="px-1">
         <div className={`rounded-3xl border p-5 shadow-sm ${
           member.status === "aktif"
             ? "bg-red-50 border-red-200"
@@ -1287,7 +1275,6 @@ export function MemberDetailPage({ memberId }: MemberDetailPageProps) {
             </button>
           </div>
         </div>
-        </PermissionGate>
 
         <div className="flex flex-wrap items-center gap-2">
           <Link

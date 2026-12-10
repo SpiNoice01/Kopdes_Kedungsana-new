@@ -24,7 +24,7 @@ export const fetchActiveRole = async (client: SupabaseClient, userId: string): P
     .eq("user_id", userId)
     .maybeSingle();
 
-  if (error) throw new Error(`Gagal membaca jabatan akun: ${error.message}`);
+  if (error) throw new Error(`Gagal membaca peran akun: ${error.message}`);
   if (!data || !data.is_active || !isAppRole(data.role)) return null;
   return { role: data.role, fullName: data.full_name ?? null };
 };

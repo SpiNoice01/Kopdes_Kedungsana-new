@@ -137,7 +137,7 @@ export function LoginForm({ notice }: LoginFormProps) {
 
       <div className="mt-6 rounded-xl border border-blue-200 bg-blue-50 p-3 text-xs text-blue-800">
         <p className="font-semibold mb-1">Akses Terbatas</p>
-        <p>Akun pengurus dibuat oleh <strong>Superadmin</strong> sesuai jabatan masing-masing. Hubungi Superadmin jika Anda belum memiliki akun atau lupa kata sandi.</p>
+        <p>Akun pengurus dibuat oleh <strong>Superadmin</strong> sesuai peran masing-masing. Hubungi Superadmin jika Anda belum memiliki akun atau lupa kata sandi.</p>
       </div>
     </div>
   );

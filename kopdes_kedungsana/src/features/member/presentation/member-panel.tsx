@@ -12,8 +12,6 @@ import { cropKtpPhoto } from "./crop-ktp-photo";
 import type { KopdesSettings } from "@/src/features/settings/domain/settings";
 import { formatCurrency } from "@/src/utils/formatters";
 import { calculateArrears } from "../domain/member-services";
-import { useRole } from "@/src/features/auth/presentation/role-context";
-import { PermissionGate } from "@/src/features/auth/presentation/permission-gate";
 
 // Set true sementara kalau butuh lihat lagi teks mentah hasil OCR (mis. debugging
 // akurasi ekstraksi field baru). Dimatikan karena sudah tidak dibutuhkan sehari-hari.
@@ -66,8 +64,6 @@ const initialKtpFormState: KtpFormState = {
 };
 
 export function MemberPanel() {
-  const { can } = useRole();
-  const canTransact = can("transaksi_simpanan");
   const [members, setMembers] = useState<Member[]>([]);
   const [savingsMap, setSavingsMap] = useState<Record<string, MemberMonthlySaving[]>>({});
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
@@ -373,7 +369,7 @@ export function MemberPanel() {
         // Safe type cast since gender is verified not to be ""
         gender: ktpForm.gender as "laki-laki" | "perempuan",
         // Bukti pokok diunggah = pokok langsung dicatat, sebesar nominal di Pengaturan.
-        principalSavingAmount: canTransact && ktpForm.principalProofUrl
+        principalSavingAmount: ktpForm.principalProofUrl
           ? settings?.principalSavingAmount ?? defaultSettings.principalSavingAmount
           : undefined,
       });
@@ -1014,10 +1010,6 @@ export function MemberPanel() {
                         )}
                       </div>
 
-                      <PermissionGate
-                        permission="transaksi_simpanan"
-                        fallback="mencatat Simpanan Pokok. Anggota tetap bisa didaftarkan; Simpanan Pokok divalidasi kemudian di Detail Anggota"
-                      >
                       <div className={`rounded-xl border p-4 space-y-3 transition ${
                         showValidationErrors && !ktpForm.principalProofUrl
                           ? "border-red-500 bg-red-50/20"
@@ -1061,7 +1053,6 @@ export function MemberPanel() {
                           </div>
                         )}
                       </div>
-                      </PermissionGate>
                     </div>
 
                   </div>

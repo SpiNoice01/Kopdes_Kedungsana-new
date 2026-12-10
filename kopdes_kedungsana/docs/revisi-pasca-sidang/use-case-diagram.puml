@@ -1,0 +1,87 @@
+@startuml use-case-diagram
+' Use case diagram setelah role management (10 Desember 2026, matriks disederhanakan):
+' hanya Ubah Pengaturan, Restore, Kelola akun pengurus, dan Lihat Log Aktivitas yang khusus Superadmin.
+' Dua peran: Admin (semua pengurus) dan Superadmin. Superadmin mewarisi semua use case Admin.
+!pragma layout smetana
+left to right direction
+skinparam shadowing false
+skinparam packageStyle rectangle
+
+actor "Admin\n(pengurus)" as Admin
+actor "Superadmin" as SA
+actor "Anggota" as A
+
+SA -|> Admin
+
+rectangle "Sistem Informasi Simpanan Kopdes Kedungsana" {
+  usecase "Login" as UC_Login
+  usecase "Cek peran aktif" as UC_CekPeran
+  usecase "Cek batas percobaan login" as UC_RateLogin
+  usecase "Logout" as UC_Logout
+  usecase "Lihat Overview" as UC_Overview
+  usecase "Kelola data anggota\n(lihat, cari, tambah, edit)" as UC_Anggota
+  usecase "Pindai KTP" as UC_KTP
+  usecase "Cetak dokumen\n(kartu, kwitansi, buku mutasi, laporan)" as UC_Cetak
+  usecase "Lihat SHU & ekspor laporan" as UC_LihatSHU
+  usecase "Lihat Spreadsheet View" as UC_Spreadsheet
+  usecase "Unduh backup" as UC_Backup
+  usecase "Lihat Log Aktivitas" as UC_Log
+  usecase "Lihat Pengaturan" as UC_LihatPengaturan
+
+  usecase "Catat transaksi simpanan\n(Pokok, Wajib, Sukarela,\nInvestasi, Jasa)" as UC_Transaksi
+  usecase "Nonaktifkan/aktifkan anggota" as UC_Status
+  usecase "Hitung pengembalian dana" as UC_Refund
+  usecase "Cetak Berita Acara" as UC_BA
+  usecase "Isi SHU Bersih" as UC_SHUBersih
+  usecase "Ubah Pengaturan" as UC_Pengaturan
+  usecase "Konfirmasi perubahan" as UC_Konfirmasi
+  usecase "Reset ke default" as UC_Reset
+  usecase "Restore data" as UC_Restore
+  usecase "Kelola akun pengurus" as UC_Akun
+  usecase "Buat akun" as UC_BuatAkun
+  usecase "Ubah peran" as UC_UbahPeran
+  usecase "Nonaktifkan/aktifkan akun" as UC_StatusAkun
+  usecase "Ganti kata sandi" as UC_Sandi
+
+  usecase "Cek simpanan via NIK" as UC_NIK
+  usecase "Cek batas pencarian NIK" as UC_RateNIK
+  usecase "Lihat halaman publik" as UC_Publik
+}
+
+Admin --> UC_Login
+Admin --> UC_Logout
+Admin --> UC_Overview
+Admin --> UC_Anggota
+Admin --> UC_Cetak
+Admin --> UC_LihatSHU
+Admin --> UC_Spreadsheet
+Admin --> UC_Backup
+Admin --> UC_LihatPengaturan
+Admin --> UC_Transaksi
+Admin --> UC_Status
+Admin --> UC_SHUBersih
+
+UC_Login ..> UC_CekPeran : <<include>>
+UC_Login ..> UC_RateLogin : <<include>>
+UC_KTP ..> UC_Anggota : <<extend>>
+
+UC_Status ..> UC_Refund : <<include>>
+UC_BA ..> UC_Status : <<extend>>
+
+SA --> UC_Pengaturan
+UC_Pengaturan ..> UC_Konfirmasi : <<include>>
+UC_Reset ..> UC_Pengaturan : <<extend>>
+
+SA --> UC_Restore
+SA --> UC_Log
+SA --> UC_Akun
+UC_BuatAkun ..> UC_Akun : <<extend>>
+UC_UbahPeran ..> UC_Akun : <<extend>>
+UC_StatusAkun ..> UC_Akun : <<extend>>
+UC_Sandi ..> UC_Akun : <<extend>>
+
+A --> UC_NIK
+A --> UC_Publik
+UC_NIK ..> UC_RateNIK : <<include>>
+
+@enduml

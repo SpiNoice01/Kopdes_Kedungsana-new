@@ -8,7 +8,7 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
   const { reason } = await searchParams;
   const notice =
     reason === "no-role"
-      ? "Akun Anda belum diberi jabatan atau sedang dinonaktifkan. Hubungi Superadmin."
+      ? "Akun Anda belum diberi peran atau sedang dinonaktifkan. Hubungi Superadmin."
       : undefined;
 
   return (

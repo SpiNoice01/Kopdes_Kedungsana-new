@@ -266,7 +266,8 @@ export function AdminShell({ children }: AdminShellProps) {
               </span>
             </Link>
 
-            {/* Log Aktivitas */}
+            {/* Log Aktivitas: khusus Superadmin */}
+            <PermissionGate permission="lihat_log_aktivitas">
             <Link
               href="/admin/activity-logs"
               className={`flex items-center rounded-xl px-3 py-2 text-sm transition-colors ${
@@ -284,6 +285,7 @@ export function AdminShell({ children }: AdminShellProps) {
                 Log Aktivitas
               </span>
             </Link>
+            </PermissionGate>
           </div>
         </aside>
 
@@ -340,7 +342,7 @@ export function AdminShell({ children }: AdminShellProps) {
             <div className="flex items-center gap-2 flex-shrink-0">
               {role && (
                 <span
-                  title="Jabatan akun yang sedang login"
+                  title="Peran akun yang sedang login"
                   className="hidden md:inline-flex items-center rounded-full border border-primary/20 bg-primary/5 px-3 py-1 text-xs font-semibold text-primary"
                 >
                   {ROLE_LABELS[role]}

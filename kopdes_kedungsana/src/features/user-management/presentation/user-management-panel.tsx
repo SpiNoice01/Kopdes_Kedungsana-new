@@ -37,7 +37,7 @@ export function UserManagementPanel() {
   const [isLoading, setIsLoading] = useState(true);
   const [feedback, setFeedback] = useState<Feedback>(null);
 
-  const [newAccount, setNewAccount] = useState({ fullName: "", email: "", password: "", role: "bendahara" as AppRole });
+  const [newAccount, setNewAccount] = useState({ fullName: "", email: "", password: "", role: "admin" as AppRole });
   const [isCreating, setIsCreating] = useState(false);
 
   const loadAccounts = useCallback(async () => {
@@ -62,11 +62,11 @@ export function UserManagementPanel() {
     if (result.success) {
       addAuditLog(
         "USER_CREATE",
-        `Membuat akun pengurus ${newAccount.email} (${newAccount.fullName}) dengan jabatan ${ROLE_LABELS[newAccount.role]}.`,
+        `Membuat akun pengurus ${newAccount.email} (${newAccount.fullName}) dengan peran ${ROLE_LABELS[newAccount.role]}.`,
         "success",
       );
       setFeedback({ message: `Akun ${newAccount.email} berhasil dibuat.`, isError: false });
-      setNewAccount({ fullName: "", email: "", password: "", role: "bendahara" });
+      setNewAccount({ fullName: "", email: "", password: "", role: "admin" });
       await loadAccounts();
     } else {
       setFeedback({ message: result.message, isError: true });
@@ -89,16 +89,16 @@ export function UserManagementPanel() {
   return (
     <section className="space-y-6 max-w-5xl mx-auto">
       <div className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm">
-        <h2 className="text-xl font-semibold text-slate-800">Kelola Pengguna & Jabatan</h2>
+        <h2 className="text-xl font-semibold text-slate-800">Kelola Pengguna & Peran</h2>
         <p className="text-xs text-slate-500 mt-1 max-w-2xl">
-          Setiap pengurus memakai akun sendiri. Jabatan menentukan aksi yang boleh dilakukan; pembatasannya ditegakkan
+          Setiap pengurus memakai akun sendiri. Peran menentukan aksi yang boleh dilakukan; pembatasannya ditegakkan
           di database, bukan hanya di tampilan.
         </p>
       </div>
 
       {/* Matriks hak akses */}
       <div className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm space-y-3">
-        <h3 className="text-sm font-bold text-slate-800">Hak Akses per Jabatan</h3>
+        <h3 className="text-sm font-bold text-slate-800">Hak Akses per Peran</h3>
         <div className="overflow-x-auto rounded-xl border border-slate-200">
           <table className="min-w-full text-xs">
             <thead className="bg-slate-50 text-slate-600">
@@ -171,7 +171,7 @@ export function UserManagementPanel() {
             />
           </label>
           <label className="block space-y-1.5">
-            <span className="text-xs font-semibold text-slate-600 uppercase tracking-wider">Jabatan</span>
+            <span className="text-xs font-semibold text-slate-600 uppercase tracking-wider">Peran</span>
             <select
               value={newAccount.role}
               onChange={(e) => setNewAccount((prev) => ({ ...prev, role: e.target.value as AppRole }))}
@@ -269,7 +269,7 @@ function AccountRow({ account, onChanged, onFeedback }: AccountRowProps) {
   const handleSave = () =>
     run(async () => {
       if (!role) {
-        onFeedback({ message: "Pilih jabatan terlebih dahulu.", isError: true });
+        onFeedback({ message: "Pilih peran terlebih dahulu.", isError: true });
         return;
       }
       const result = await updatePengurusAccount({ userId: account.id, fullName, role });
@@ -280,7 +280,7 @@ function AccountRow({ account, onChanged, onFeedback }: AccountRowProps) {
       const before = account.role ? ROLE_LABELS[account.role] : "belum ada";
       addAuditLog(
         "USER_ROLE_UPDATE",
-        `Mengubah akun ${account.email}: nama "${account.fullName}" ➔ "${fullName}", jabatan ${before} ➔ ${ROLE_LABELS[role]}.`,
+        `Mengubah akun ${account.email}: nama "${account.fullName}" ➔ "${fullName}", peran ${before} ➔ ${ROLE_LABELS[role]}.`,
         "warning",
       );
       onFeedback({ message: `Akun ${account.email} diperbarui.`, isError: false });
@@ -335,7 +335,7 @@ function AccountRow({ account, onChanged, onFeedback }: AccountRowProps) {
                 : "border-slate-300 bg-slate-100 text-slate-500"
           }`}
         >
-          {!account.role ? "Belum ada jabatan" : account.isActive ? "Aktif" : "Nonaktif"}
+          {!account.role ? "Belum ada peran" : account.isActive ? "Aktif" : "Nonaktif"}
         </span>
       </div>
 
@@ -345,9 +345,9 @@ function AccountRow({ account, onChanged, onFeedback }: AccountRowProps) {
           <input type="text" value={fullName} onChange={(e) => setFullName(e.target.value)} className={inputClass} />
         </label>
         <label className="block space-y-1">
-          <span className="text-[11px] font-semibold text-slate-600 uppercase tracking-wider">Jabatan</span>
+          <span className="text-[11px] font-semibold text-slate-600 uppercase tracking-wider">Peran</span>
           <select value={role} onChange={(e) => setRole(e.target.value as AppRole)} className={inputClass}>
-            {!account.role && <option value="">Pilih jabatan...</option>}
+            {!account.role && <option value="">Pilih peran...</option>}
             {APP_ROLES.map((option) => (
               <option key={option} value={option}>
                 {ROLE_LABELS[option]}

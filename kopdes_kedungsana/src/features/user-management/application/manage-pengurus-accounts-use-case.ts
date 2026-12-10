@@ -21,7 +21,7 @@ const PASSWORD_TOO_SHORT = `Kata sandi minimal ${MIN_PASSWORD_LENGTH} karakter.`
  * sendiri bahwa ia berhak (kelola_pengguna), karena Server Action bisa
  * dipanggil langsung tanpa melewati halaman yang disembunyikan.
  *
- * Aturan tambahan: Superadmin tidak bisa menurunkan jabatan atau
+ * Aturan tambahan: Superadmin tidak bisa menurunkan peran atau
  * menonaktifkan akunnya sendiri, supaya selalu ada minimal satu Superadmin.
  */
 export class ManagePengurusAccountsUseCase {
@@ -55,7 +55,7 @@ export class ManagePengurusAccountsUseCase {
     if (!isValidEmail(email)) return fail("Format email tidak valid.");
     if (!isValidPassword(input.password)) return fail(PASSWORD_TOO_SHORT);
     if (!fullName) return fail("Nama pengurus wajib diisi.");
-    if (!isAppRole(input.role)) return fail("Jabatan tidak valid.");
+    if (!isAppRole(input.role)) return fail("Peran tidak valid.");
 
     try {
       return ok(await this.repository.create({ email, password: input.password, fullName, role: input.role }));
@@ -74,9 +74,9 @@ export class ManagePengurusAccountsUseCase {
 
     const fullName = normalizeFullName(input.fullName);
     if (!fullName) return fail("Nama pengurus wajib diisi.");
-    if (!isAppRole(input.role)) return fail("Jabatan tidak valid.");
+    if (!isAppRole(input.role)) return fail("Peran tidak valid.");
     if (input.userId === callerId && !hasPermission(input.role, "kelola_pengguna")) {
-      return fail("Anda tidak bisa menurunkan jabatan akun Anda sendiri.");
+      return fail("Anda tidak bisa menurunkan peran akun Anda sendiri.");
     }
 
     await this.repository.saveProfile(input.userId, fullName, input.role);
@@ -89,7 +89,7 @@ export class ManagePengurusAccountsUseCase {
 
     if (input.userId === callerId) return fail("Anda tidak bisa menonaktifkan akun Anda sendiri.");
     if (!(await this.repository.hasRoleRecord(input.userId))) {
-      return fail("Beri jabatan dulu sebelum mengubah status akun ini.");
+      return fail("Beri peran dulu sebelum mengubah status akun ini.");
     }
 
     await this.repository.setActive(input.userId, input.active);

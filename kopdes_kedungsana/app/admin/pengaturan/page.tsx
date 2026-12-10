@@ -16,6 +16,19 @@ import { useRole } from "@/src/features/auth/presentation/role-context";
 import { PermissionGate, PermissionNotice } from "@/src/features/auth/presentation/permission-gate";
 import { ROLE_LABELS } from "@/src/features/auth/domain/roles";
 
+// Kontrol di dalam fieldset yang dinonaktifkan tampil abu-abu. Selector
+// turunan ini lebih spesifik daripada kelas bg/text di tiap input.
+const DISABLED_FIELD_STYLES = [
+  "[&_input:disabled]:bg-slate-100",
+  "[&_input:disabled]:text-slate-500",
+  "[&_input:disabled]:cursor-not-allowed",
+  "[&_select:disabled]:bg-slate-100",
+  "[&_select:disabled]:text-slate-500",
+  "[&_select:disabled]:cursor-not-allowed",
+  "[&_button:disabled]:opacity-50",
+  "[&_button:disabled]:cursor-not-allowed",
+].join(" ");
+
 export default function PengaturanPage() {
   const router = useRouter();
   const { role, can } = useRole();
@@ -232,9 +245,9 @@ export default function PengaturanPage() {
         <PermissionNotice permission="ubah_pengaturan" action="mengubah Pengaturan" className="mb-2" />
       )}
 
-      {/* Isian pengaturan: tetap tampil normal sebagai data, tapi tidak bisa
-          diedit oleh jabatan tanpa izin (fieldset disabled). */}
-      <fieldset disabled={!canEditSettings} className="space-y-6 min-w-0">
+      {/* Isian pengaturan: tetap tampil sebagai data, tapi tidak bisa diedit
+          oleh peran tanpa izin (fieldset disabled) dan tampil abu-abu. */}
+      <fieldset disabled={!canEditSettings} className={`space-y-6 min-w-0 ${DISABLED_FIELD_STYLES}`}>
 
       {/* Section 1: Identitas Koperasi */}
       <div className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm space-y-5">

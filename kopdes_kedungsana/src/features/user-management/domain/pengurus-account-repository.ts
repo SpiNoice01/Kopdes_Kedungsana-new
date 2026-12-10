@@ -8,7 +8,7 @@ export class EmailAlreadyRegisteredError extends Error {
 }
 
 /**
- * Akun login (Supabase Auth) dan jabatannya (tabel user_roles). Implementasi
+ * Akun login (Supabase Auth) dan perannya (tabel user_roles). Implementasi
  * memakai service role, jadi hanya boleh dipanggil dari kode server.
  */
 export interface PengurusAccountRepository {

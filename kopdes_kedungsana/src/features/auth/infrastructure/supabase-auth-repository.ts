@@ -26,13 +26,13 @@ export class SupabaseAuthRepository implements AuthRepository {
     } catch (roleError) {
       console.error(roleError);
       await supabase.auth.signOut({ scope: "local" });
-      return { success: false, message: "Gagal memeriksa jabatan akun. Silakan coba lagi." };
+      return { success: false, message: "Gagal memeriksa peran akun. Silakan coba lagi." };
     }
     if (!activeRole) {
       await supabase.auth.signOut({ scope: "local" });
       return {
         success: false,
-        message: "Akun ini belum diberi jabatan atau sedang dinonaktifkan. Hubungi Superadmin.",
+        message: "Akun ini belum diberi peran atau sedang dinonaktifkan. Hubungi Superadmin.",
       };
     }
 

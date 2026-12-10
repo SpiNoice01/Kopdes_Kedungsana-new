@@ -1,8 +1,15 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 import { createServerClient } from "@supabase/ssr";
-import { hasPermission, type AppRole } from "@/src/features/auth/domain/roles";
+import { hasPermission, type AppRole, type Permission } from "@/src/features/auth/domain/roles";
 import { fetchActiveRole } from "@/src/features/auth/infrastructure/role-query";
+
+// Halaman admin yang hanya boleh dibuka peran tertentu. Selebihnya terbuka
+// untuk semua akun dengan peran aktif.
+const RESTRICTED_ROUTES: readonly { prefix: string; permission: Permission }[] = [
+  { prefix: "/admin/pengguna", permission: "kelola_pengguna" },
+  { prefix: "/admin/activity-logs", permission: "lihat_log_aktivitas" },
+];
 
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || "";
 const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || "";
@@ -33,8 +40,8 @@ export async function middleware(request: NextRequest) {
     data: { user },
   } = await supabase.auth.getUser();
 
-  // Jabatan aktif akun ini. Tanpa jabatan aktif, database menolak semua
-  // baca/tulis data. Gagal membaca dianggap tanpa jabatan: pengguna diarahkan
+  // Peran aktif akun ini. Tanpa peran aktif, database menolak semua
+  // baca/tulis data. Gagal membaca dianggap tanpa peran: pengguna diarahkan
   // ke login tanpa di-logout, jadi cukup mencoba lagi.
   let role: AppRole | null = null;
   if (user) {
@@ -49,8 +56,8 @@ export async function middleware(request: NextRequest) {
   const isLoginPage = pathname === "/login";
 
   if (isLoginPage) {
-    // Sudah login dan punya jabatan: langsung ke panel admin. Akun tanpa
-    // jabatan tetap ditampilkan form login (beserta pesannya).
+    // Sudah login dan punya peran: langsung ke panel admin. Akun tanpa
+    // peran tetap ditampilkan form login (beserta pesannya).
     if (user && role) {
       return NextResponse.redirect(new URL("/admin/overview", request.url));
     }
@@ -68,7 +75,8 @@ export async function middleware(request: NextRequest) {
     return NextResponse.redirect(loginUrl);
   }
 
-  if (pathname.startsWith("/admin/pengguna") && !hasPermission(role, "kelola_pengguna")) {
+  const restricted = RESTRICTED_ROUTES.find((route) => pathname.startsWith(route.prefix));
+  if (restricted && !hasPermission(role, restricted.permission)) {
     return NextResponse.redirect(new URL("/admin/overview", request.url));
   }
 

@@ -18,7 +18,7 @@ export class SupabasePengurusAccountRepository implements PengurusAccountReposit
 
   async hasRoleRecord(userId: string): Promise<boolean> {
     const { data, error } = await this.admin.from("user_roles").select("user_id").eq("user_id", userId).maybeSingle();
-    if (error) throw new Error(`Gagal membaca jabatan akun: ${error.message}`);
+    if (error) throw new Error(`Gagal membaca peran akun: ${error.message}`);
     return Boolean(data);
   }
 
@@ -28,7 +28,7 @@ export class SupabasePengurusAccountRepository implements PengurusAccountReposit
       this.admin.from("user_roles").select("user_id, role, full_name, is_active"),
     ]);
     if (usersError) throw new Error(`Gagal memuat akun: ${usersError.message}`);
-    if (rolesError) throw new Error(`Gagal memuat jabatan: ${rolesError.message}`);
+    if (rolesError) throw new Error(`Gagal memuat peran: ${rolesError.message}`);
 
     const roleByUser = new Map((roles ?? []).map((row) => [row.user_id as string, row]));
     return usersData.users.map((user) => {
@@ -66,7 +66,7 @@ export class SupabasePengurusAccountRepository implements PengurusAccountReposit
     if (roleError) {
       // Roll back: a login without a role would be a dead account.
       await this.admin.auth.admin.deleteUser(data.user.id);
-      throw new Error(`Gagal menyimpan jabatan akun baru: ${roleError.message}`);
+      throw new Error(`Gagal menyimpan peran akun baru: ${roleError.message}`);
     }
 
     return { id: data.user.id };
@@ -76,7 +76,7 @@ export class SupabasePengurusAccountRepository implements PengurusAccountReposit
     const { error } = await this.admin
       .from("user_roles")
       .upsert({ user_id: userId, role, full_name: fullName, updated_at: new Date().toISOString() }, { onConflict: "user_id" });
-    if (error) throw new Error(`Gagal menyimpan jabatan: ${error.message}`);
+    if (error) throw new Error(`Gagal menyimpan peran: ${error.message}`);
 
     // Display name only; failing here must not undo the role change above.
     const { error: metaError } = await this.admin.auth.admin.updateUserById(userId, {
