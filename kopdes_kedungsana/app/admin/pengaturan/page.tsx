@@ -12,9 +12,15 @@ import { loadSettingsAsync, saveSettingsAsync, defaultSettings } from "@/src/act
 import { isShuAllocationValid, totalShuAllocationPct, type KopdesSettings } from "@/src/features/settings/domain/settings";
 import { parseBackupWorkbook, performDatabaseRestore } from "@/src/features/admin/infrastructure/database-restore";
 import type { ParsedRestoreData, RestoreSummary } from "@/src/features/admin/infrastructure/database-restore";
+import { useRole } from "@/src/features/auth/presentation/role-context";
+import { PermissionGate, PermissionNotice } from "@/src/features/auth/presentation/permission-gate";
+import { ROLE_LABELS } from "@/src/features/auth/domain/roles";
 
 export default function PengaturanPage() {
   const router = useRouter();
+  const { role, can } = useRole();
+  const canEditSettings = can("ubah_pengaturan");
+  const canRestore = can("restore_backup");
   const [form, setForm] = useState<KopdesSettings>(defaultSettings);
   const [originalForm, setOriginalForm] = useState<KopdesSettings>(defaultSettings);
   const [isSaved, setIsSaved] = useState(false);
@@ -66,7 +72,7 @@ export default function PengaturanPage() {
   };
 
   const handleConfirmRestore = async () => {
-    if (!restoreParsed) return;
+    if (!restoreParsed || !canRestore) return;
     setRestoreStatus("restoring");
     const totalRows = restoreParsed.tables.reduce((sum, t) => sum + t.rows.length, 0);
     setRestoreProgress({ done: 0, total: totalRows });
@@ -151,7 +157,7 @@ export default function PengaturanPage() {
   const isPctTotalValid = isShuAllocationValid(form);
 
   const handleSave = async () => {
-    if (!isPctTotalValid) return; // belt-and-suspenders, the button that opens this flow is already gated
+    if (!isPctTotalValid || !canEditSettings) return; // belt-and-suspenders, the button that opens this flow is already gated
     setIsLoading(true);
     try {
       await saveSettingsAsync(form);
@@ -172,6 +178,7 @@ export default function PengaturanPage() {
   };
 
   const handleReset = async () => {
+    if (!canEditSettings) return;
     setIsLoading(true);
     try {
       const def = { ...defaultSettings, id: form.id };
@@ -218,6 +225,16 @@ export default function PengaturanPage() {
           Pengaturan berhasil disimpan ke database!
         </div>
       )}
+
+      {!canEditSettings && (
+        // Tailwind v4's space-y-6 is a zero-specificity margin-bottom, so mb-2
+        // replaces the 24px gap with 8px and the note sits on the card below.
+        <PermissionNotice permission="ubah_pengaturan" action="mengubah Pengaturan" className="mb-2" />
+      )}
+
+      {/* Isian pengaturan: tetap tampil normal sebagai data, tapi tidak bisa
+          diedit oleh jabatan tanpa izin (fieldset disabled). */}
+      <fieldset disabled={!canEditSettings} className="space-y-6 min-w-0">
 
       {/* Section 1: Identitas Koperasi */}
       <div className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm space-y-5">
@@ -483,7 +500,10 @@ export default function PengaturanPage() {
         </div>
       </div>
 
+      </fieldset>
+
       {/* Action Buttons */}
+      <PermissionGate permission="ubah_pengaturan">
       <div className="flex items-center justify-between gap-3 pb-4">
         <button
           onClick={handleReset}
@@ -506,6 +526,7 @@ export default function PengaturanPage() {
           {!isPctTotalValid ? "Total Belum 100%" : isDirty ? "Simpan Perubahan" : "Tersimpan"}
         </button>
       </div>
+      </PermissionGate>
 
       {/* Info box about Supabase */}
       <div className="rounded-2xl bg-blue-50 border border-blue-200 p-4 flex gap-3 text-xs text-slate-600">
@@ -536,11 +557,12 @@ export default function PengaturanPage() {
           </button>
         </div>
         <div className="text-xs text-slate-500">
-          Sesi aktif saat ini: <strong className="text-slate-700">Admin Kopdes Kedungsana</strong> (admin@kopdeskedungsana.id)
+          Sesi aktif saat ini: <strong className="text-slate-700">{role ? ROLE_LABELS[role] : "-"}</strong>
         </div>
       </div>
 
-      {/* Section 5: Pemulihan Data (Restore dari Backup) */}
+      {/* Section 5: Pemulihan Data (Restore dari Backup), Superadmin saja */}
+      <PermissionGate permission="restore_backup">
       <div className="rounded-3xl border border-amber-200 bg-amber-50/30 p-6 shadow-sm space-y-4">
         <div className="border-b border-amber-200/50 pb-3">
           <h3 className="text-sm font-bold text-amber-800">Pemulihan Data (Restore dari Backup)</h3>
@@ -655,6 +677,7 @@ export default function PengaturanPage() {
           </div>
         )}
       </div>
+      </PermissionGate>
 
       {/* Watermark Last Updated */}
       <div className="mt-8 pt-6 border-t border-slate-200/50 text-center flex flex-col items-center justify-center gap-1 opacity-70">

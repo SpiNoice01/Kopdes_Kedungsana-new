@@ -1,6 +1,8 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 import { createServerClient } from "@supabase/ssr";
+import { hasPermission, type AppRole } from "@/src/features/auth/domain/roles";
+import { fetchActiveRole } from "@/src/features/auth/infrastructure/role-query";
 
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || "";
 const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || "";
@@ -31,11 +33,25 @@ export async function middleware(request: NextRequest) {
     data: { user },
   } = await supabase.auth.getUser();
 
-  const isLoginPage = request.nextUrl.pathname === "/login";
+  // Jabatan aktif akun ini. Tanpa jabatan aktif, database menolak semua
+  // baca/tulis data. Gagal membaca dianggap tanpa jabatan: pengguna diarahkan
+  // ke login tanpa di-logout, jadi cukup mencoba lagi.
+  let role: AppRole | null = null;
+  if (user) {
+    try {
+      role = (await fetchActiveRole(supabase, user.id))?.role ?? null;
+    } catch (error) {
+      console.error(error);
+    }
+  }
+
+  const pathname = request.nextUrl.pathname;
+  const isLoginPage = pathname === "/login";
 
   if (isLoginPage) {
-    // Sudah login: langsung ke panel admin, jangan tampilkan form lagi.
-    if (user) {
+    // Sudah login dan punya jabatan: langsung ke panel admin. Akun tanpa
+    // jabatan tetap ditampilkan form login (beserta pesannya).
+    if (user && role) {
       return NextResponse.redirect(new URL("/admin/overview", request.url));
     }
     return response;
@@ -44,6 +60,16 @@ export async function middleware(request: NextRequest) {
   if (!user) {
     const loginUrl = new URL("/login", request.url);
     return NextResponse.redirect(loginUrl);
+  }
+
+  if (!role) {
+    const loginUrl = new URL("/login", request.url);
+    loginUrl.searchParams.set("reason", "no-role");
+    return NextResponse.redirect(loginUrl);
+  }
+
+  if (pathname.startsWith("/admin/pengguna") && !hasPermission(role, "kelola_pengguna")) {
+    return NextResponse.redirect(new URL("/admin/overview", request.url));
   }
 
   return response;

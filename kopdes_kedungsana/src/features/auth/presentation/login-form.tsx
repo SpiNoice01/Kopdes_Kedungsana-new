@@ -15,12 +15,19 @@ const initialState: LoginState = {
   isError: false,
 };
 
-export function LoginForm() {
+type LoginFormProps = {
+  /** Message shown before any attempt, e.g. why the user was sent here. */
+  notice?: string;
+};
+
+export function LoginForm({ notice }: LoginFormProps) {
   const router = useRouter();
   const [identifier, setIdentifier] = useState("");
   const [password, setPassword] = useState("");
   const [isLoading, setIsLoading] = useState(false);
-  const [loginState, setLoginState] = useState<LoginState>(initialState);
+  const [loginState, setLoginState] = useState<LoginState>(
+    notice ? { message: notice, isError: true } : initialState,
+  );
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -130,7 +137,7 @@ export function LoginForm() {
 
       <div className="mt-6 rounded-xl border border-blue-200 bg-blue-50 p-3 text-xs text-blue-800">
         <p className="font-semibold mb-1">Akses Terbatas</p>
-        <p>Sistem ini telah terintegrasi dengan <strong>Supabase Auth</strong>. Silakan hubungi Administrator Utama jika Anda belum memiliki akun atau lupa kata sandi.</p>
+        <p>Akun pengurus dibuat oleh <strong>Superadmin</strong> sesuai jabatan masing-masing. Hubungi Superadmin jika Anda belum memiliki akun atau lupa kata sandi.</p>
       </div>
     </div>
   );

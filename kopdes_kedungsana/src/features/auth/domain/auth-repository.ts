@@ -1,4 +1,5 @@
 import type { AuthUser } from "./auth-user";
+import type { AppRole } from "./roles";
 
 export type LoginPayload = {
   identifier: string;
@@ -17,6 +18,12 @@ export type LoginResult =
 
 export interface AuthRepository {
   login(payload: LoginPayload): Promise<LoginResult>;
+  /**
+   * Role of the signed-in account, or null when there is no session or the
+   * account has no active role (such an account cannot read or write data).
+   * Throws when the role could not be read (network/database error).
+   */
+  getCurrentRole(): Promise<AppRole | null>;
   /** True while this browser still holds a session. */
   hasActiveSession(): Promise<boolean>;
   /** Drops the session stored in this browser only (other devices stay signed in). */

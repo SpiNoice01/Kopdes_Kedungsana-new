@@ -9,6 +9,7 @@ import type { MemberShuBasisRow } from "@/src/features/shu/application/get-shu-b
 import { shuDependencies } from "@/src/features/shu/infrastructure/shu-dependencies";
 import { ExportReportModal } from "@/src/features/admin/presentation/export-report-modal";
 import { SortIndicator } from "@/src/shared/widgets/sort-indicator";
+import { PermissionGate } from "@/src/features/auth/presentation/permission-gate";
 
 type HintProps = {
   text: string;
@@ -219,9 +220,15 @@ export default function QuickShuPage() {
       );
     } catch (e) {
       console.error("Failed to save fiscal year SHU", e);
-      // 42501 = RLS rejected the write: the session token is no longer valid.
+      // 42501 = RLS rejected the write: either the session token is no longer
+      // valid, or this account's role may not fill in SHU Bersih.
       if ((e as { code?: string } | null)?.code === "42501") {
-        notifySessionExpired();
+        const role = await authDependencies.authSessionUseCase.getCurrentRole().catch(() => null);
+        if (!role) {
+          notifySessionExpired();
+        } else {
+          setNetShuMessage({ type: "error", text: "Akses ditolak: jabatan Anda tidak berwenang mengisi SHU Bersih." });
+        }
         return;
       }
       setNetShuMessage({
@@ -321,6 +328,16 @@ export default function QuickShuPage() {
                   <label htmlFor="net-shu" className="text-xs font-bold text-slate-600">SHU Bersih Tahun Buku {year}:</label>
                   <Hint text="Sisa hasil usaha setelah semua biaya dikurangkan: pendapatan setahun dikurangi biaya operasional, penyusutan, dan pajak. Salin dari laporan laba-rugi tahun buku ini yang disusun bendahara. Nilai ini lalu dibagi ke 7 pos sesuai persentase AD/ART di Pengaturan." />
                 </div>
+                {/* Selain Bendahara/Superadmin: SHU Bersih tampil sebagai angka biasa. */}
+                <PermissionGate
+                  permission="isi_shu_bersih"
+                  fallback={
+                    <span className="text-xs font-extrabold text-slate-700">
+                      {netShu === null ? "belum diisi" : `Rp ${netShu.toLocaleString("id-ID")}`}
+                    </span>
+                  }
+                >
+                <div className="flex flex-wrap items-center gap-2.5">
                 <div className="flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3 py-1.5 focus-within:ring-2 focus-within:ring-primary/30">
                   <span className="text-xs font-bold text-slate-400">Rp</span>
                   <input
@@ -346,6 +363,8 @@ export default function QuickShuPage() {
                 >
                   {isSavingNetShu ? "Menyimpan..." : "Simpan SHU"}
                 </button>
+                </div>
+                </PermissionGate>
               </div>
               {netShuMessage && (
                 <p className={`text-xs ${netShuMessage.type === "success" ? "text-green-700" : "text-red-600"}`}>

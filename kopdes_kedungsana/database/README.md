@@ -14,7 +14,8 @@ Semua file SQL dijalankan manual di **SQL Editor** Supabase. Semua file aman dij
 |---|---|---|
 | 1 | `migrations/0001_schema.sql` | Semua tabel, kolom, constraint, index. Untuk database baru maupun lama. |
 | 2 | `migrations/0002_security.sql` | RLS & policy. **Di produksi:** pastikan dulu `SUPABASE_SECRET_KEY` sudah ada di Environment Render dan kode terbaru sudah ter-deploy. |
-| 3 | `seed/settings_kedungsana.sql` | Baris pengaturan dengan identitas resmi koperasi. Wajib, karena halaman Pengaturan hanya bisa mengubah baris yang sudah ada. |
+| 3 | `migrations/0003_roles.sql` | Role pengurus (RBAC): tabel `user_roles`, policy per jabatan, kolom `audit_logs.user_role`. Semua akun yang sudah ada saat pertama dijalankan menjadi **superadmin**; atur jabatan lainnya di halaman **Kelola Pengguna**. **Di produksi:** jalankan file ini **sebelum** deploy kode terbaru. Kode lama tetap berjalan normal setelah file ini dijalankan, sedangkan kode baru menolak semua login jika tabel `user_roles` belum ada. |
+| 4 | `seed/settings_kedungsana.sql` | Baris pengaturan dengan identitas resmi koperasi. Wajib, karena halaman Pengaturan hanya bisa mengubah baris yang sudah ada. |
 
 Untuk mengecek hasilnya, jalankan `tools/inspect_schema.sql` dan bandingkan hasil PROD dengan DEV.
 

@@ -1,5 +1,7 @@
 import { supabase } from "@/src/utils/supabase-client";
 import type { AuthRepository, LoginPayload, LoginResult } from "../domain/auth-repository";
+import { ROLE_LABELS, type AppRole } from "../domain/roles";
+import { fetchActiveRole, type ActiveRole } from "./role-query";
 
 export class SupabaseAuthRepository implements AuthRepository {
   async login(payload: LoginPayload): Promise<LoginResult> {
@@ -16,18 +18,43 @@ export class SupabaseAuthRepository implements AuthRepository {
       };
     }
 
-    // Extract custom user metadata if available, otherwise fallback
+    // An account without an active role cannot read or write anything (RLS),
+    // so don't let it into the panel at all.
+    let activeRole: ActiveRole | null;
+    try {
+      activeRole = await fetchActiveRole(supabase, data.user.id);
+    } catch (roleError) {
+      console.error(roleError);
+      await supabase.auth.signOut({ scope: "local" });
+      return { success: false, message: "Gagal memeriksa jabatan akun. Silakan coba lagi." };
+    }
+    if (!activeRole) {
+      await supabase.auth.signOut({ scope: "local" });
+      return {
+        success: false,
+        message: "Akun ini belum diberi jabatan atau sedang dinonaktifkan. Hubungi Superadmin.",
+      };
+    }
+
     const userMetadata = data.user.user_metadata || {};
-    
+
     return {
       success: true,
       user: {
         id: data.user.id,
         email: data.user.email || payload.identifier,
-        name: userMetadata.full_name || userMetadata.name || "Administrator",
+        name: activeRole.fullName || userMetadata.full_name || userMetadata.name || ROLE_LABELS[activeRole.role],
         phone: data.user.phone || "-",
+        role: activeRole.role,
       },
     };
+  }
+
+  async getCurrentRole(): Promise<AppRole | null> {
+    const { data } = await supabase.auth.getSession();
+    const userId = data.session?.user?.id;
+    if (!userId) return null;
+    return (await fetchActiveRole(supabase, userId))?.role ?? null;
   }
 
   async hasActiveSession(): Promise<boolean> {

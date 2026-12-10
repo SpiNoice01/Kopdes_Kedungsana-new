@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { getAuditLogs, clearAuditLogs, addAuditLog, AuditLog } from "@/src/features/audit-log/infrastructure/audit-logger";
+import { isAppRole, ROLE_LABELS } from "@/src/features/auth/domain/roles";
 
 export default function ActivityLogsPage() {
   const [logs, setLogs] = useState<AuditLog[]>([]);
@@ -183,6 +184,11 @@ export default function ActivityLogsPage() {
                     {/* Username */}
                     <td className="px-4 py-3 font-bold text-slate-800 whitespace-nowrap">
                       {log.username}
+                      {isAppRole(log.role) && (
+                        <span className="block text-[10px] font-semibold uppercase tracking-wider text-primary/80">
+                          {ROLE_LABELS[log.role]}
+                        </span>
+                      )}
                     </td>
 
                     {/* Action badge */}
