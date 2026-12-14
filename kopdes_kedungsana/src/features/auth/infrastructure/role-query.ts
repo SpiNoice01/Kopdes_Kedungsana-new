@@ -1,5 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { isAppRole, type AppRole } from "../domain/roles";
+import { buildPermissionMatrix, isAppRole, type AppRole, type PermissionMatrix } from "../domain/roles";
 
 export type ActiveRole = {
   role: AppRole;
@@ -24,7 +24,18 @@ export const fetchActiveRole = async (client: SupabaseClient, userId: string): P
     .eq("user_id", userId)
     .maybeSingle();
 
-  if (error) throw new Error(`Gagal membaca peran akun: ${error.message}`);
+  if (error) throw new Error(`Gagal membaca jabatan akun: ${error.message}`);
   if (!data || !data.is_active || !isAppRole(data.role)) return null;
   return { role: data.role, fullName: data.full_name ?? null };
+};
+
+/**
+ * The per-jabatan permission matrix Superadmin set in Kelola Pengguna
+ * (`role_permissions`). Every pengurus may read it. Throws when the query
+ * fails.
+ */
+export const fetchPermissionMatrix = async (client: SupabaseClient): Promise<PermissionMatrix> => {
+  const { data, error } = await client.from("role_permissions").select("role, permission, allowed");
+  if (error) throw new Error(`Gagal membaca hak akses jabatan: ${error.message}`);
+  return buildPermissionMatrix(data ?? []);
 };

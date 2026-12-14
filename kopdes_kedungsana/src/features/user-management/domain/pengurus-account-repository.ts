@@ -1,4 +1,4 @@
-import type { AppRole } from "@/src/features/auth/domain/roles";
+import type { AppRole, ConfigurablePermission, ConfigurableRole } from "@/src/features/auth/domain/roles";
 import type { NewPengurusAccount, PengurusAccount } from "./pengurus-account";
 
 export class EmailAlreadyRegisteredError extends Error {
@@ -8,7 +8,7 @@ export class EmailAlreadyRegisteredError extends Error {
 }
 
 /**
- * Akun login (Supabase Auth) dan perannya (tabel user_roles). Implementasi
+ * Akun login (Supabase Auth) dan jabatannya (tabel user_roles). Implementasi
  * memakai service role, jadi hanya boleh dipanggil dari kode server.
  */
 export interface PengurusAccountRepository {
@@ -23,4 +23,6 @@ export interface PengurusAccountRepository {
   /** Deactivating cuts data access at once (RLS) and blocks future logins. */
   setActive(userId: string, active: boolean): Promise<void>;
   setPassword(userId: string, password: string): Promise<void>;
+  /** Turns one permission on or off for one jabatan (role_permissions). Takes effect at once (RLS). */
+  setRolePermission(role: ConfigurableRole, permission: ConfigurablePermission, allowed: boolean): Promise<void>;
 }

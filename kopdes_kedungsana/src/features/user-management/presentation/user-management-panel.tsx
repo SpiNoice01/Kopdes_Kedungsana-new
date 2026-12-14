@@ -7,16 +7,19 @@ import {
   listPengurusAccounts,
   resetPengurusPassword,
   setPengurusActive,
+  setRolePermission,
   updatePengurusAccount,
 } from "@/src/actions/user-management-actions";
 import {
   APP_ROLES,
+  CONFIGURABLE_PERMISSIONS,
+  CONFIGURABLE_ROLES,
   PERMISSION_LABELS,
-  PERMISSION_ROLES,
   ROLE_LABELS,
-  SHARED_ACCESS_LABELS,
+  hasPermission,
   type AppRole,
-  type Permission,
+  type ConfigurablePermission,
+  type ConfigurableRole,
 } from "@/src/features/auth/domain/roles";
 import { useRole } from "@/src/features/auth/presentation/role-context";
 import { MIN_PASSWORD_LENGTH, type PengurusAccount } from "../domain/pengurus-account";
@@ -37,7 +40,7 @@ export function UserManagementPanel() {
   const [isLoading, setIsLoading] = useState(true);
   const [feedback, setFeedback] = useState<Feedback>(null);
 
-  const [newAccount, setNewAccount] = useState({ fullName: "", email: "", password: "", role: "admin" as AppRole });
+  const [newAccount, setNewAccount] = useState({ fullName: "", email: "", password: "", role: "bendahara" as AppRole });
   const [isCreating, setIsCreating] = useState(false);
 
   const loadAccounts = useCallback(async () => {
@@ -62,11 +65,11 @@ export function UserManagementPanel() {
     if (result.success) {
       addAuditLog(
         "USER_CREATE",
-        `Membuat akun pengurus ${newAccount.email} (${newAccount.fullName}) dengan peran ${ROLE_LABELS[newAccount.role]}.`,
+        `Membuat akun pengurus ${newAccount.email} (${newAccount.fullName}) dengan jabatan ${ROLE_LABELS[newAccount.role]}.`,
         "success",
       );
       setFeedback({ message: `Akun ${newAccount.email} berhasil dibuat.`, isError: false });
-      setNewAccount({ fullName: "", email: "", password: "", role: "admin" });
+      setNewAccount({ fullName: "", email: "", password: "", role: "bendahara" });
       await loadAccounts();
     } else {
       setFeedback({ message: result.message, isError: true });
@@ -89,61 +92,14 @@ export function UserManagementPanel() {
   return (
     <section className="space-y-6 max-w-5xl mx-auto">
       <div className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm">
-        <h2 className="text-xl font-semibold text-slate-800">Kelola Pengguna & Peran</h2>
+        <h2 className="text-xl font-semibold text-slate-800">Kelola Pengguna & Jabatan</h2>
         <p className="text-xs text-slate-500 mt-1 max-w-2xl">
-          Setiap pengurus memakai akun sendiri. Peran menentukan aksi yang boleh dilakukan; pembatasannya ditegakkan
+          Setiap pengurus memakai akun sendiri. Jabatan menentukan aksi yang boleh dilakukan; pembatasannya ditegakkan
           di database, bukan hanya di tampilan.
         </p>
       </div>
 
-      {/* Matriks hak akses */}
-      <div className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm space-y-3">
-        <h3 className="text-sm font-bold text-slate-800">Hak Akses per Peran</h3>
-        <div className="overflow-x-auto rounded-xl border border-slate-200">
-          <table className="min-w-full text-xs">
-            <thead className="bg-slate-50 text-slate-600">
-              <tr>
-                <th className="px-3 py-2 text-left font-bold">Aksi</th>
-                {APP_ROLES.map((role) => (
-                  <th key={role} className="px-3 py-2 text-center font-bold whitespace-nowrap">
-                    {ROLE_LABELS[role]}
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100 text-slate-700">
-              {SHARED_ACCESS_LABELS.map((action) => (
-                <tr key={action}>
-                  <td className="px-3 py-2 font-medium">{action}</td>
-                  {APP_ROLES.map((role) => (
-                    <td key={role} className="px-3 py-2 text-center">
-                      <span aria-label="Boleh" className="font-bold text-emerald-600">✓</span>
-                    </td>
-                  ))}
-                </tr>
-              ))}
-              {(Object.keys(PERMISSION_LABELS) as Permission[]).map((permission) => (
-                <tr key={permission}>
-                  <td className="px-3 py-2 font-medium">{PERMISSION_LABELS[permission]}</td>
-                  {APP_ROLES.map((role) => {
-                    const allowed = PERMISSION_ROLES[permission].includes(role);
-                    return (
-                      <td key={role} className="px-3 py-2 text-center">
-                        <span
-                          aria-label={allowed ? "Boleh" : "Tidak boleh"}
-                          className={allowed ? "font-bold text-emerald-600" : "text-slate-300"}
-                        >
-                          {allowed ? "✓" : "—"}
-                        </span>
-                      </td>
-                    );
-                  })}
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </div>
+      <PermissionMatrixCard onFeedback={setFeedback} />
 
       {feedback && (
         <p
@@ -171,7 +127,7 @@ export function UserManagementPanel() {
             />
           </label>
           <label className="block space-y-1.5">
-            <span className="text-xs font-semibold text-slate-600 uppercase tracking-wider">Peran</span>
+            <span className="text-xs font-semibold text-slate-600 uppercase tracking-wider">Jabatan</span>
             <select
               value={newAccount.role}
               onChange={(e) => setNewAccount((prev) => ({ ...prev, role: e.target.value as AppRole }))}
@@ -269,7 +225,7 @@ function AccountRow({ account, onChanged, onFeedback }: AccountRowProps) {
   const handleSave = () =>
     run(async () => {
       if (!role) {
-        onFeedback({ message: "Pilih peran terlebih dahulu.", isError: true });
+        onFeedback({ message: "Pilih jabatan terlebih dahulu.", isError: true });
         return;
       }
       const result = await updatePengurusAccount({ userId: account.id, fullName, role });
@@ -280,7 +236,7 @@ function AccountRow({ account, onChanged, onFeedback }: AccountRowProps) {
       const before = account.role ? ROLE_LABELS[account.role] : "belum ada";
       addAuditLog(
         "USER_ROLE_UPDATE",
-        `Mengubah akun ${account.email}: nama "${account.fullName}" ➔ "${fullName}", peran ${before} ➔ ${ROLE_LABELS[role]}.`,
+        `Mengubah akun ${account.email}: nama "${account.fullName}" ➔ "${fullName}", jabatan ${before} ➔ ${ROLE_LABELS[role]}.`,
         "warning",
       );
       onFeedback({ message: `Akun ${account.email} diperbarui.`, isError: false });
@@ -335,7 +291,7 @@ function AccountRow({ account, onChanged, onFeedback }: AccountRowProps) {
                 : "border-slate-300 bg-slate-100 text-slate-500"
           }`}
         >
-          {!account.role ? "Belum ada peran" : account.isActive ? "Aktif" : "Nonaktif"}
+          {!account.role ? "Belum ada jabatan" : account.isActive ? "Aktif" : "Nonaktif"}
         </span>
       </div>
 
@@ -345,9 +301,9 @@ function AccountRow({ account, onChanged, onFeedback }: AccountRowProps) {
           <input type="text" value={fullName} onChange={(e) => setFullName(e.target.value)} className={inputClass} />
         </label>
         <label className="block space-y-1">
-          <span className="text-[11px] font-semibold text-slate-600 uppercase tracking-wider">Peran</span>
+          <span className="text-[11px] font-semibold text-slate-600 uppercase tracking-wider">Jabatan</span>
           <select value={role} onChange={(e) => setRole(e.target.value as AppRole)} className={inputClass}>
-            {!account.role && <option value="">Pilih peran...</option>}
+            {!account.role && <option value="">Pilih jabatan...</option>}
             {APP_ROLES.map((option) => (
               <option key={option} value={option}>
                 {ROLE_LABELS[option]}
@@ -414,6 +370,93 @@ function AccountRow({ account, onChanged, onFeedback }: AccountRowProps) {
           </button>
         </form>
       )}
+    </div>
+  );
+}
+
+/**
+ * The access matrix for the four pengurus jabatan. Superadmin is not in it:
+ * Superadmin may always do everything. Each switch takes effect in the
+ * database at once; other pengurus see the new screens on their next page
+ * load.
+ */
+function PermissionMatrixCard({ onFeedback }: { onFeedback: (feedback: Feedback) => void }) {
+  const { matrix, reloadPermissions } = useRole();
+  const [busyCell, setBusyCell] = useState<string | null>(null);
+
+  const toggle = async (role: ConfigurableRole, permission: ConfigurablePermission) => {
+    const allowed = !hasPermission(role, permission, matrix);
+    setBusyCell(`${role}:${permission}`);
+    onFeedback(null);
+    const result = await setRolePermission({ role, permission, allowed });
+    if (result.success) {
+      addAuditLog(
+        "ROLE_PERMISSION_UPDATE",
+        `${allowed ? "Menyalakan" : "Mematikan"} izin "${PERMISSION_LABELS[permission]}" untuk jabatan ${ROLE_LABELS[role]}.`,
+        "warning",
+      );
+      await reloadPermissions();
+    } else {
+      onFeedback({ message: result.message, isError: true });
+    }
+    setBusyCell(null);
+  };
+
+  return (
+    <div className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm space-y-3">
+      <div>
+        <h3 className="text-sm font-bold text-slate-800">Hak Akses per Jabatan</h3>
+        <p className="text-xs text-slate-500 mt-1 max-w-2xl">
+          Nyalakan atau matikan izin tiap jabatan. Superadmin selalu bisa semuanya.
+        </p>
+      </div>
+      <div className="overflow-x-auto rounded-xl border border-slate-200">
+        <table className="min-w-full text-xs">
+          <thead className="bg-slate-50 text-slate-600">
+            <tr>
+              <th className="px-3 py-2 text-left font-bold">Aksi</th>
+              {CONFIGURABLE_ROLES.map((role) => (
+                <th key={role} className="px-3 py-2 text-center font-bold whitespace-nowrap">
+                  {ROLE_LABELS[role]}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-slate-100 text-slate-700">
+            {CONFIGURABLE_PERMISSIONS.map((permission) => (
+              <tr key={permission}>
+                <td className="px-3 py-2 font-medium">{PERMISSION_LABELS[permission]}</td>
+                {CONFIGURABLE_ROLES.map((role) => {
+                  const allowed = hasPermission(role, permission, matrix);
+                  const cell = `${role}:${permission}`;
+                  return (
+                    <td key={role} className="px-3 py-2 text-center">
+                      <button
+                        type="button"
+                        role="switch"
+                        aria-checked={allowed}
+                        aria-label={`${PERMISSION_LABELS[permission]} untuk ${ROLE_LABELS[role]}`}
+                        title={allowed ? "Izin menyala, klik untuk mematikan" : "Izin mati, klik untuk menyalakan"}
+                        onClick={() => void toggle(role, permission)}
+                        disabled={busyCell !== null}
+                        className={`relative inline-flex h-5 w-9 flex-shrink-0 items-center rounded-full transition-colors disabled:opacity-50 cursor-pointer disabled:cursor-wait ${
+                          allowed ? "bg-emerald-500" : "bg-slate-300"
+                        }`}
+                      >
+                        <span
+                          className={`inline-block h-4 w-4 rounded-full bg-white shadow transition-transform ${
+                            allowed ? "translate-x-4" : "translate-x-0.5"
+                          } ${busyCell === cell ? "animate-pulse" : ""}`}
+                        />
+                      </button>
+                    </td>
+                  );
+                })}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </div>
   );
 }

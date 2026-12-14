@@ -1,7 +1,7 @@
 import { supabase } from "@/src/utils/supabase-client";
 import type { AuthRepository, LoginPayload, LoginResult } from "../domain/auth-repository";
-import { ROLE_LABELS, type AppRole } from "../domain/roles";
-import { fetchActiveRole, type ActiveRole } from "./role-query";
+import { ROLE_LABELS, type AppRole, type PermissionMatrix } from "../domain/roles";
+import { fetchActiveRole, fetchPermissionMatrix, type ActiveRole } from "./role-query";
 
 export class SupabaseAuthRepository implements AuthRepository {
   async login(payload: LoginPayload): Promise<LoginResult> {
@@ -26,13 +26,13 @@ export class SupabaseAuthRepository implements AuthRepository {
     } catch (roleError) {
       console.error(roleError);
       await supabase.auth.signOut({ scope: "local" });
-      return { success: false, message: "Gagal memeriksa peran akun. Silakan coba lagi." };
+      return { success: false, message: "Gagal memeriksa jabatan akun. Silakan coba lagi." };
     }
     if (!activeRole) {
       await supabase.auth.signOut({ scope: "local" });
       return {
         success: false,
-        message: "Akun ini belum diberi peran atau sedang dinonaktifkan. Hubungi Superadmin.",
+        message: "Akun ini belum diberi jabatan atau sedang dinonaktifkan. Hubungi Superadmin.",
       };
     }
 
@@ -55,6 +55,10 @@ export class SupabaseAuthRepository implements AuthRepository {
     const userId = data.session?.user?.id;
     if (!userId) return null;
     return (await fetchActiveRole(supabase, userId))?.role ?? null;
+  }
+
+  getPermissionMatrix(): Promise<PermissionMatrix> {
+    return fetchPermissionMatrix(supabase);
   }
 
   async hasActiveSession(): Promise<boolean> {

@@ -4,7 +4,7 @@ export interface AuditLog {
   id: string;
   timestamp: string;
   username: string;
-  /** Peran pelaku saat aksi dicatat (diisi database). Kosong untuk log sebelum RBAC. */
+  /** Jabatan pelaku saat aksi dicatat (diisi database). Kosong untuk log sebelum RBAC. */
   role: string | null;
   action: string;
   details: string;

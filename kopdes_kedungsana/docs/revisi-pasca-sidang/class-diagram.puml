@@ -1,7 +1,7 @@
 @startuml class-diagram
 ' Class diagram Sistem Informasi Simpanan Anggota Kopdes Kedungsana
 ' Sumber: database/migrations/0001-0003, src/features/*/domain, application, infrastructure
-' Commit e8d106d + perubahan dua peran (10 Desember 2026, belum di-commit). Atribut = kolom tabel; method = operasi dari LAPORAN.md bagian B.
+' Commit e8d106d (10 Desember 2026). Atribut = kolom tabel; method = operasi dari LAPORAN.md bagian B.
 !pragma layout smetana
 skinparam classAttributeIconSize 0
 skinparam shadowing false
@@ -9,7 +9,10 @@ hide empty members
 
 enum AppRole <<enumeration>> {
   superadmin
-  admin
+  ketua
+  wakil_ketua
+  sekretaris
+  bendahara
 }
 
 class AuthUser <<auth.users>> {
@@ -189,7 +192,7 @@ class Backup <<proses, bukan tabel>> {
   + performDatabaseRestore(data)
 }
 
-AuthUser "1" -- "0..1" UserRole : memiliki peran >
+AuthUser "1" -- "0..1" UserRole : memiliki jabatan >
 UserRole ..> AppRole
 Member "1" -- "0..*" MemberMonthlySaving : menyetor >
 Member "1" -- "0..*" MemberInvestment : berinvestasi >

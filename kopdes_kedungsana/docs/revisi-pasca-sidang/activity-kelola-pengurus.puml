@@ -8,7 +8,7 @@ skinparam shadowing false
 start
 :Buka menu **Kelola Pengguna** (/admin/pengguna);
 |Sistem|
-if (Middleware: peran punya izin kelola_pengguna?) then (tidak)
+if (Middleware: jabatan punya izin kelola_pengguna?) then (tidak)
   :Redirect ke /admin/overview;
   stop
 else (ya)
@@ -16,17 +16,17 @@ endif
 :Tampilkan tabel hak akses, form tambah akun, daftar akun;
 |Superadmin|
 if (Aksi?) then (buat akun baru)
-  :Isi Nama, Peran, Email, Kata Sandi Awal;
+  :Isi Nama, Jabatan, Email, Kata Sandi Awal;
   :Klik **Buat Akun**;
   |Sistem|
   :Server Action createPengurusAccount;
-  :Cek peran pemanggil di server;
+  :Cek jabatan pemanggil di server;
   if (Superadmin aktif?) then (tidak)
     :Tolak: "Akses ditolak: hanya Superadmin ...";
     stop
   else (ya)
   endif
-  if (Email valid, sandi >= 8, nama terisi, peran valid?) then (tidak)
+  if (Email valid, sandi >= 8, nama terisi, jabatan valid?) then (tidak)
     :Tampilkan pesan validasi;
     stop
   else (ya)
@@ -37,27 +37,27 @@ if (Aksi?) then (buat akun baru)
     stop
   else (tidak)
   endif
-  :Simpan baris user_roles (peran, aktif);
-  if (Gagal simpan peran?) then (ya)
+  :Simpan baris user_roles (jabatan, aktif);
+  if (Gagal simpan jabatan?) then (ya)
     :Hapus akun login (rollback);
     :"Gagal membuat akun pengurus.";
     stop
   else (tidak)
   endif
   :Catat log **USER_CREATE**;
-else (ubah nama/peran)
+else (ubah nama/jabatan)
   |Superadmin|
-  :Ubah Nama / Peran pada kartu akun;
+  :Ubah Nama / Jabatan pada kartu akun;
   :Klik **Simpan**;
   |Sistem|
   :Server Action updatePengurusAccount;
-  :Cek peran pemanggil (Superadmin aktif);
-  if (Akun sendiri dan peran baru bukan Superadmin?) then (ya)
-    :"Anda tidak bisa menurunkan peran akun Anda sendiri.";
+  :Cek jabatan pemanggil (Superadmin aktif);
+  if (Akun sendiri dan jabatan baru bukan Superadmin?) then (ya)
+    :"Anda tidak bisa menurunkan jabatan akun Anda sendiri.";
     stop
   else (tidak)
   endif
-  :Upsert user_roles (nama, peran);
+  :Upsert user_roles (nama, jabatan);
   :Perbarui nama di akun login;
   :Catat log **USER_ROLE_UPDATE**;
 endif

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { PermissionGate } from "@/src/features/auth/presentation/permission-gate";
 import { flushSync } from "react-dom";
 import { memberDependencies } from "@/src/features/member/infrastructure/member-dependencies";
 import { addAuditLog } from "@/src/features/audit-log/infrastructure/audit-logger";
@@ -368,6 +369,7 @@ export default function LaporanPage() {
               </h3>
             </div>
             <div className="flex items-center gap-2">
+              <PermissionGate permission="cetak_laporan_ekspor">
               <button
                 onClick={() => setIsOutputModalOpen(true)}
                 className="inline-flex items-center gap-1.5 rounded-xl bg-primary text-primary-foreground px-3 py-1.5 text-xs font-semibold hover:opacity-90 transition cursor-pointer"
@@ -377,6 +379,7 @@ export default function LaporanPage() {
                 </svg>
                 Cetak Laporan Tahunan
               </button>
+              </PermissionGate>
             </div>
           </div>
 
