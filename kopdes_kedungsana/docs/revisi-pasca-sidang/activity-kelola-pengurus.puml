@@ -1,0 +1,69 @@
+@startuml activity-kelola-pengurus
+' Alur Superadmin membuat atau mengubah akun pengurus.
+' Sumber: user-management-panel.tsx, user-management-actions.ts,
+' manage-pengurus-accounts-use-case.ts, supabase-pengurus-account-repository.ts
+skinparam shadowing false
+
+|Superadmin|
+start
+:Buka menu **Kelola Pengguna** (/admin/pengguna);
+|Sistem|
+if (Middleware: peran punya izin kelola_pengguna?) then (tidak)
+  :Redirect ke /admin/overview;
+  stop
+else (ya)
+endif
+:Tampilkan tabel hak akses, form tambah akun, daftar akun;
+|Superadmin|
+if (Aksi?) then (buat akun baru)
+  :Isi Nama, Peran, Email, Kata Sandi Awal;
+  :Klik **Buat Akun**;
+  |Sistem|
+  :Server Action createPengurusAccount;
+  :Cek peran pemanggil di server;
+  if (Superadmin aktif?) then (tidak)
+    :Tolak: "Akses ditolak: hanya Superadmin ...";
+    stop
+  else (ya)
+  endif
+  if (Email valid, sandi >= 8, nama terisi, peran valid?) then (tidak)
+    :Tampilkan pesan validasi;
+    stop
+  else (ya)
+  endif
+  :Buat akun login (Supabase Auth, email terkonfirmasi);
+  if (Email sudah terdaftar?) then (ya)
+    :"Email ini sudah terdaftar sebagai akun.";
+    stop
+  else (tidak)
+  endif
+  :Simpan baris user_roles (peran, aktif);
+  if (Gagal simpan peran?) then (ya)
+    :Hapus akun login (rollback);
+    :"Gagal membuat akun pengurus.";
+    stop
+  else (tidak)
+  endif
+  :Catat log **USER_CREATE**;
+else (ubah nama/peran)
+  |Superadmin|
+  :Ubah Nama / Peran pada kartu akun;
+  :Klik **Simpan**;
+  |Sistem|
+  :Server Action updatePengurusAccount;
+  :Cek peran pemanggil (Superadmin aktif);
+  if (Akun sendiri dan peran baru bukan Superadmin?) then (ya)
+    :"Anda tidak bisa menurunkan peran akun Anda sendiri.";
+    stop
+  else (tidak)
+  endif
+  :Upsert user_roles (nama, peran);
+  :Perbarui nama di akun login;
+  :Catat log **USER_ROLE_UPDATE**;
+endif
+:Muat ulang daftar akun;
+|Superadmin|
+:Melihat pesan berhasil dan daftar terbaru;
+stop
+
+@enduml

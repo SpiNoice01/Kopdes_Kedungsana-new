@@ -1,4 +1,5 @@
 import type { AuthRepository } from "../domain/auth-repository";
+import type { AppRole } from "../domain/roles";
 
 /**
  * Session checks used by the admin panel: block the panel when the session
@@ -6,6 +7,10 @@ import type { AuthRepository } from "../domain/auth-repository";
  */
 export class AuthSessionUseCase {
   constructor(private readonly authRepository: AuthRepository) {}
+
+  getCurrentRole(): Promise<AppRole | null> {
+    return this.authRepository.getCurrentRole();
+  }
 
   hasActiveSession(): Promise<boolean> {
     return this.authRepository.hasActiveSession();

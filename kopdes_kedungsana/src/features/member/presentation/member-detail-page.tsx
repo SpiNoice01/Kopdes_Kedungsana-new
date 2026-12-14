@@ -367,7 +367,7 @@ export function MemberDetailPage({ memberId }: MemberDetailPageProps) {
     if (!file) return;
 
     if (!file.type.startsWith("image/")) {
-      setFeedbackState({
+      setProfileFeedback({
         message: "File harus berupa gambar (jpg/png/webp).",
         isError: true,
       });
@@ -376,7 +376,7 @@ export function MemberDetailPage({ memberId }: MemberDetailPageProps) {
 
     const maxBytes = 2 * 1024 * 1024;
     if (file.size > maxBytes) {
-      setFeedbackState({
+      setProfileFeedback({
         message: "Ukuran foto profil maksimal 2MB.",
         isError: true,
       });
@@ -396,12 +396,12 @@ export function MemberDetailPage({ memberId }: MemberDetailPageProps) {
           `Berhasil memperbarui foto profil untuk anggota [${member?.name || "Anggota"}] dengan ID ${memberId}.`,
           "success"
         );
-        setFeedbackState({
+        setProfileFeedback({
           message: "Foto profil berhasil diperbarui!",
           isError: false,
         });
       } else {
-        setFeedbackState({
+        setProfileFeedback({
           message: result.message,
           isError: true,
         });

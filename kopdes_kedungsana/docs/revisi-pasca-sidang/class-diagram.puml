@@ -1,0 +1,217 @@
+@startuml class-diagram
+' Class diagram Sistem Informasi Simpanan Anggota Kopdes Kedungsana
+' Sumber: database/migrations/0001-0003, src/features/*/domain, application, infrastructure
+' Commit e8d106d + perubahan dua peran (10 Desember 2026, belum di-commit). Atribut = kolom tabel; method = operasi dari LAPORAN.md bagian B.
+!pragma layout smetana
+skinparam classAttributeIconSize 0
+skinparam shadowing false
+hide empty members
+
+enum AppRole <<enumeration>> {
+  superadmin
+  admin
+}
+
+class AuthUser <<auth.users>> {
+  + id : uuid
+  + email : text
+  + phone : text
+  + encrypted_password : text
+  + banned_until : timestamptz
+  + last_sign_in_at : timestamptz
+  + created_at : timestamptz
+  --
+  + login(email, password)
+  + logout()
+}
+
+class UserRole <<user_roles (BARU)>> {
+  + user_id : uuid {PK, FK}
+  + role : AppRole
+  + full_name : text [0..1]
+  + is_active : boolean = true
+  + created_at : timestamptz
+  + updated_at : timestamptz
+  --
+  + listPengurusAccounts()
+  + createPengurusAccount(email, password, fullName, role)
+  + updatePengurusAccount(userId, fullName, role)
+  + setPengurusActive(userId, active)
+  + resetPengurusPassword(userId, password)
+  + getCurrentRole() : AppRole
+}
+
+class Member <<members>> {
+  + id : uuid {PK}
+  + nik : text {unique}
+  + name : text
+  + photo_url : text [0..1]
+  + birth_place : text [0..1]
+  + birth_date : date [0..1]
+  + gender : text [0..1]
+  + phone : text [0..1]
+  + address : text [0..1]
+  + join_date : date
+  + status : text = 'aktif'
+  + blood_type : text [0..1]
+  + religion : text [0..1]
+  + marital_status : text [0..1]
+  + occupation : text [0..1]
+  + created_at : timestamptz
+  --
+  + getMembers()
+  + getMemberById(id)
+  + addMemberByKtp(payload)
+  + scanKtp(image)
+  + updateMemberProfile(id, updates)
+  + updateMemberPhoto(id, photoUrl)
+  + updateMemberStatus(id, status)
+  + calculateArrears()
+  + calculateMemberRefund()
+}
+
+class MemberMonthlySaving <<member_monthly_savings>> {
+  + id : uuid {PK}
+  + member_id : uuid {FK}
+  + period : text
+  + required_saving : numeric = 0
+  + voluntary_saving : numeric = 0
+  + total_saving : numeric = 0
+  + input_date : timestamptz
+  --
+  + addMemberMonthlySaving(payload)
+  + getMemberMonthlySavings(memberId)
+  + savingsByMember()
+}
+
+class MemberInvestment <<member_investments>> {
+  + id : uuid {PK}
+  + member_id : uuid {FK}
+  + period : text
+  + amount : numeric = 0
+  + input_date : date
+  + created_at : timestamptz
+  --
+  + addMemberInvestment(payload)
+  + getMemberInvestments(memberId)
+  + investmentsByMember()
+}
+
+class MemberServiceContribution <<member_service_contributions>> {
+  + id : uuid {PK}
+  + member_id : uuid {FK}
+  + period : text
+  + amount : numeric = 0
+  + input_date : date
+  + created_at : timestamptz
+  --
+  + addMemberServiceContribution(payload)
+  + getMemberServiceContributions(memberId)
+  + serviceContributionsByMember()
+}
+
+class FiscalYearShu <<fiscal_year_shu>> {
+  + id : uuid {PK}
+  + fiscal_year : integer {unique}
+  + net_shu : numeric = 0
+  + created_at : timestamptz
+  + updated_at : timestamptz
+  --
+  + saveFiscalYearShu(fiscalYear, netShu)
+  + getFiscalYearShu(fiscalYear)
+  + getShuBasisRows(settings)
+  + calculateShuPools()
+  + distributeMemberShu()
+}
+
+class CooperativeSettings <<cooperative_settings>> {
+  + id : uuid {PK}
+  + cooperative_name : text
+  + address : text [0..1]
+  + legal_number : text [0..1]
+  + district : text [0..1]
+  + print_location : text [0..1]
+  + chairman_name : text [0..1]
+  + secretary_name : text [0..1]
+  + treasurer_name : text [0..1]
+  + principal_saving_amount : numeric = 100000
+  + monthly_dues_amount : numeric = 10000
+  + active_fiscal_year : integer
+  + pct_cadangan : numeric = 25
+  + pct_dana_anggota : numeric = 50
+  + pct_pengurus : numeric = 10
+  + pct_karyawan : numeric = 5
+  + pct_pendidikan : numeric = 2.5
+  + pct_pmdk : numeric = 2.5
+  + pct_sosial : numeric = 5
+  + enable_investasi : boolean = false
+  + updated_at : timestamptz [0..1]
+  --
+  + getSettings()
+  + updateSettings(settings)
+}
+
+class AuditLog <<audit_logs>> {
+  + id : uuid {PK}
+  + timestamp : timestamptz
+  + username : text
+  + action : text
+  + details : text
+  + ip_address : text [0..1]
+  + severity : text = 'info'
+  + user_role : text [0..1] (BARU)
+  --
+  + addAuditLog(action, details, severity)
+  + getAuditLogs()
+}
+
+class LoginAttempt <<login_attempts>> {
+  + id : uuid {PK}
+  + ip_address : text
+  + created_at : timestamptz
+  --
+  + checkLoginRateLimit()
+}
+
+class NikSearchAttempt <<nik_search_attempts>> {
+  + id : uuid {PK}
+  + ip_address : text
+  + created_at : timestamptz
+  --
+  + searchMemberByNik(nik)
+}
+
+class Backup <<proses, bukan tabel>> {
+  --
+  + checkIfBackupNeeded()
+  + downloadBackupFile(kind)
+  + parseBackupWorkbook(file)
+  + performDatabaseRestore(data)
+}
+
+AuthUser "1" -- "0..1" UserRole : memiliki peran >
+UserRole ..> AppRole
+Member "1" -- "0..*" MemberMonthlySaving : menyetor >
+Member "1" -- "0..*" MemberInvestment : berinvestasi >
+Member "1" -- "0..*" MemberServiceContribution : berpartisipasi >
+AuthUser "1" .. "0..*" AuditLog : tercatat (username, tanpa FK) >
+CooperativeSettings "1" .. "0..*" FiscalYearShu : tahun buku (tanpa FK) >
+Backup ..> Member
+Backup ..> MemberMonthlySaving
+Backup ..> MemberInvestment
+Backup ..> MemberServiceContribution
+Backup ..> FiscalYearShu
+Backup ..> CooperativeSettings
+
+note bottom of UserRole
+  ON DELETE CASCADE dari auth.users.
+  Ditulis hanya oleh service role (Kelola Pengguna).
+end note
+
+note bottom of MemberMonthlySaving
+  period = 'POKOK' untuk Simpanan Pokok,
+  'YYYY-MM' untuk Wajib + Sukarela bulanan.
+  ON DELETE CASCADE dari members.
+end note
+
+@enduml

@@ -1,0 +1,61 @@
+@startuml activity-pembatasan-akses
+' Alur saat pengguna tanpa hak mencoba aksi terlarang.
+' Sumber: middleware.ts, role-context.tsx, permission-gate.tsx, 0003_roles.sql.
+' Dua peran: Admin dan Superadmin boleh aksi operasional; hanya Ubah Pengaturan,
+' Restore, Kelola Pengguna, dan Log Aktivitas yang khusus Superadmin.
+' Catatan: penolakan akses TIDAK dicatat ke log aktivitas (tidak diimplementasikan).
+skinparam shadowing false
+
+|Pengguna|
+start
+:Membuka halaman admin atau melakukan aksi;
+|Middleware|
+if (Sudah login (getUser)?) then (tidak)
+  :Redirect ke /login;
+  stop
+else (ya)
+endif
+:Baca peran aktif (user_roles);
+if (Punya peran aktif?) then (tidak)
+  :Redirect ke /login?reason=no-role;
+  :Pesan "Akun Anda belum diberi peran
+  atau sedang dinonaktifkan. Hubungi Superadmin.";
+  stop
+else (ya)
+endif
+if (Halaman /admin/pengguna atau /admin/activity-logs
+dan peran bukan Superadmin?) then (ya)
+  :Redirect ke /admin/overview;
+  stop
+else (tidak)
+endif
+|Antarmuka (PermissionGate)|
+:Muat peran (RoleProvider);
+if (Aksi khusus Superadmin (Ubah Pengaturan, Restore)
+dan peran bukan Superadmin?) then (tidak)
+  :Tampilkan form/tombol aksi;
+  |Pengguna|
+  :Mengirim aksi;
+else (ya)
+  :Pengaturan tampil mode lihat saja: "Mode lihat saja.
+  Hanya Superadmin yang dapat mengubah Pengaturan.";
+  :Restore, menu Kelola Pengguna, dan menu Log Aktivitas
+  tidak ditampilkan;
+  |Pengguna|
+  if (Mencoba ubah Pengaturan lewat API langsung (DevTools)?) then (tidak)
+    stop
+  else (ya)
+  endif
+endif
+|Basis data (RLS)|
+if (Policy mengizinkan peran ini?) then (ya)
+  :Data disimpan;
+  :Catat log aksi (peran diisi trigger);
+  stop
+else (tidak: UPDATE Pengaturan oleh selain Superadmin)
+  :0 baris berubah, tanpa error;
+  :Data tidak berubah;
+  stop
+endif
+
+@enduml

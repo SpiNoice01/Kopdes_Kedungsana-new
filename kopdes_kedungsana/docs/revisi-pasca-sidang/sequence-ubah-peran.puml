@@ -1,0 +1,57 @@
+@startuml sequence-ubah-peran
+' Urutan Superadmin mengubah peran akun pengurus.
+' Sumber: user-management-panel.tsx (AccountRow.handleSave), user-management-actions.ts,
+' manage-pengurus-accounts-use-case.ts, supabase-pengurus-account-repository.ts,
+' audit-logger.ts, audit-log-actions.ts, 0003_roles.sql
+skinparam shadowing false
+autonumber
+
+actor Superadmin
+participant "UserManagementPanel\n(browser)" as UI
+participant "Server Action\nupdatePengurusAccount" as SAct
+participant "ManagePengurusAccountsUseCase" as UC
+participant "SupabasePengurusAccountRepository\n(service role)" as Repo
+database "Supabase\n(Auth + Postgres)" as DB
+participant "addAuditLog →\nServer Action recordAuditLog" as Log
+
+Superadmin -> UI : Ubah peran pada kartu akun, klik Simpan
+UI -> SAct : updatePengurusAccount({userId, fullName, role})
+SAct -> DB : auth.getUser() dari cookie sesi
+DB --> SAct : callerId
+SAct -> UC : updateProfile(callerId, input)
+UC -> Repo : findActiveRole(callerId)
+Repo -> DB : SELECT role, is_active FROM user_roles WHERE user_id = callerId
+DB --> Repo : role
+Repo --> UC : AppRole | null
+alt bukan Superadmin aktif
+  UC --> SAct : gagal "Akses ditolak: hanya Superadmin ..."
+  SAct --> UI : {success: false, message}
+  UI --> Superadmin : Banner pesan gagal
+else Superadmin aktif
+  UC -> UC : validasi nama & peran
+  alt akun sendiri dan peran baru bukan Superadmin
+    UC --> SAct : gagal "Anda tidak bisa menurunkan peran akun Anda sendiri."
+    SAct --> UI : {success: false, message}
+    UI --> Superadmin : Banner pesan gagal
+  else valid
+    UC -> Repo : saveProfile(userId, fullName, role)
+    Repo -> DB : UPSERT user_roles (role, full_name, updated_at)
+    Repo -> DB : auth.admin.updateUserById(user_metadata.full_name)
+    DB --> Repo : ok
+    Repo --> UC : selesai
+    UC --> SAct : {success: true}
+    SAct --> UI : {success: true}
+    UI -> Log : addAuditLog("USER_ROLE_UPDATE", detail, "warning")
+    Log -> DB : INSERT audit_logs (token sesi Superadmin)
+    DB -> DB : trigger set_audit_log_role mengisi user_role
+    UI -> SAct : listPengurusAccounts() (muat ulang daftar)
+    UI --> Superadmin : "Akun ... diperbarui."
+  end
+end
+
+note over DB
+  Peran baru langsung berlaku pada query berikutnya
+  akun tersebut (RLS membaca user_roles setiap query).
+end note
+
+@enduml

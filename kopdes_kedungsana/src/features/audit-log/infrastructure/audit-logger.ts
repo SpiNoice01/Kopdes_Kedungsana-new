@@ -24,6 +24,7 @@ export const getAuditLogs = async (): Promise<AuditLog[]> => {
         hour: "2-digit", minute: "2-digit"
       }),
       username: row.username,
+      role: row.user_role ?? null,
       action: row.action,
       details: row.details,
       ipAddress: row.ip_address || "Unknown IP",

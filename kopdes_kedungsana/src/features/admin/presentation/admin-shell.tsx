@@ -11,10 +11,17 @@ import { addAuditLog } from "@/src/features/audit-log/infrastructure/audit-logge
 import { authDependencies } from "../../auth/infrastructure/auth-dependencies";
 import { checkIfBackupNeeded, getBackupIdentity } from "../infrastructure/backup-guard";
 import { InstallAppButton } from "@/src/shared/pwa/install-app-button";
+import { useRole } from "../../auth/presentation/role-context";
+import { PermissionGate } from "../../auth/presentation/permission-gate";
+import { ROLE_LABELS } from "../../auth/domain/roles";
 
 type AdminShellProps = {
   children: ReactNode;
 };
+
+// Menu "Kelola Pengguna" di sidebar disembunyikan. Halaman /admin/pengguna
+// tetap ada dan tetap dijaga izin kelola_pengguna; hanya tautannya yang tidak tampil.
+const SHOW_KELOLA_PENGGUNA_MENU = false;
 
 type NavigationItem = {
   href: string;
@@ -39,6 +46,7 @@ export function AdminShell({ children }: AdminShellProps) {
   } | null>(null);
   const [isSessionExpired, setIsSessionExpired] = useState(false);
   const pathname = usePathname();
+  const { role } = useRole();
 
   // The middleware verifies the session on every request, but a session can
   // still expire while a page stays open; RLS then silently hides data and
@@ -78,6 +86,9 @@ export function AdminShell({ children }: AdminShellProps) {
     }
     if (pathname.startsWith("/admin/pengaturan")) {
       return "Pengaturan";
+    }
+    if (pathname.startsWith("/admin/pengguna")) {
+      return "Kelola Pengguna";
     }
     const activeItem = navigationItems.find((item) =>
       pathname.startsWith(item.href),
@@ -219,6 +230,29 @@ export function AdminShell({ children }: AdminShellProps) {
           </div>
 
           <div className="border-t border-white/10 pt-4 space-y-1">
+            {/* Menu Kelola Pengguna disembunyikan sementara. Ubah ke true untuk menampilkan lagi. */}
+            {SHOW_KELOLA_PENGGUNA_MENU && (
+            <PermissionGate permission="kelola_pengguna">
+              <Link
+                href="/admin/pengguna"
+                className={`flex items-center rounded-xl px-3 py-2 text-sm transition-colors ${
+                  pathname.startsWith("/admin/pengguna")
+                    ? "bg-white text-primary font-semibold"
+                    : "text-white/80 hover:bg-white/10"
+                }`}
+              >
+                <span className="inline-flex h-6 w-6 items-center justify-center text-xs font-semibold">
+                  <svg className="h-5 w-5 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z" />
+                  </svg>
+                </span>
+                <span className={`ml-3 ${labelClass}`}>
+                  Kelola Pengguna
+                </span>
+              </Link>
+            </PermissionGate>
+            )}
+
             {/* Pengaturan (bottom fixed) */}
             <Link
               href="/admin/pengaturan"
@@ -239,7 +273,8 @@ export function AdminShell({ children }: AdminShellProps) {
               </span>
             </Link>
 
-            {/* Log Aktivitas */}
+            {/* Log Aktivitas: khusus Superadmin */}
+            <PermissionGate permission="lihat_log_aktivitas">
             <Link
               href="/admin/activity-logs"
               className={`flex items-center rounded-xl px-3 py-2 text-sm transition-colors ${
@@ -257,6 +292,7 @@ export function AdminShell({ children }: AdminShellProps) {
                 Log Aktivitas
               </span>
             </Link>
+            </PermissionGate>
           </div>
         </aside>
 
@@ -311,6 +347,15 @@ export function AdminShell({ children }: AdminShellProps) {
             </div>
 
             <div className="flex items-center gap-2 flex-shrink-0">
+              {role && (
+                <span
+                  title="Peran akun yang sedang login"
+                  className="hidden md:inline-flex items-center rounded-full border border-primary/20 bg-primary/5 px-3 py-1 text-xs font-semibold text-primary"
+                >
+                  {ROLE_LABELS[role]}
+                </span>
+              )}
+
               {/* Appbar manual backup trigger (Pengaturan page only) */}
               {isSettingsPage && (
                 <button
@@ -326,7 +371,8 @@ export function AdminShell({ children }: AdminShellProps) {
                 </button>
               )}
 
-              <InstallAppButton compactOnMobile />
+              {/* Install PWA: Pengaturan page only, next to Backup Data */}
+              {isSettingsPage && <InstallAppButton compactOnMobile />}
 
               {/* Appbar Spreadsheet View Trigger Button */}
               <button
