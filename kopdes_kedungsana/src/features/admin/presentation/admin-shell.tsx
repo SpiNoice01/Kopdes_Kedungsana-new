@@ -19,6 +19,10 @@ type AdminShellProps = {
   children: ReactNode;
 };
 
+// Menu "Kelola Pengguna" di sidebar disembunyikan. Halaman /admin/pengguna
+// tetap ada dan tetap dijaga izin kelola_pengguna; hanya tautannya yang tidak tampil.
+const SHOW_KELOLA_PENGGUNA_MENU = false;
+
 type NavigationItem = {
   href: string;
   label: string;
@@ -226,6 +230,8 @@ export function AdminShell({ children }: AdminShellProps) {
           </div>
 
           <div className="border-t border-white/10 pt-4 space-y-1">
+            {/* Menu Kelola Pengguna disembunyikan sementara. Ubah ke true untuk menampilkan lagi. */}
+            {SHOW_KELOLA_PENGGUNA_MENU && (
             <PermissionGate permission="kelola_pengguna">
               <Link
                 href="/admin/pengguna"
@@ -245,6 +251,7 @@ export function AdminShell({ children }: AdminShellProps) {
                 </span>
               </Link>
             </PermissionGate>
+            )}
 
             {/* Pengaturan (bottom fixed) */}
             <Link
