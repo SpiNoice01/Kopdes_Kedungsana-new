@@ -25,18 +25,22 @@ export const ROLE_LABELS: Record<AppRole, string> = {
 
 /** Izin yang disimpan di role_permissions. Harus sama dengan CHECK di tabel itu. */
 export const CONFIGURABLE_PERMISSIONS = [
-  "lihat_data",
-  "lihat_log_aktivitas",
+  "lihat_overview",
+  "lihat_input_data",
   "kelola_anggota",
+  "transaksi_simpanan",
+  "ubah_status_anggota",
   "cetak_kartu",
   "cetak_kwitansi_mutasi",
-  "cetak_laporan_ekspor",
-  "unduh_backup",
-  "transaksi_simpanan",
+  "lihat_shu",
   "isi_shu_bersih",
-  "ubah_status_anggota",
+  "lihat_laporan",
+  "cetak_laporan_ekspor",
+  "lihat_spreadsheet",
   "lihat_pengaturan",
   "ubah_pengaturan",
+  "unduh_backup",
+  "lihat_log_aktivitas",
 ] as const;
 
 export type ConfigurablePermission = (typeof CONFIGURABLE_PERMISSIONS)[number];
@@ -55,7 +59,11 @@ export type Permission = ConfigurablePermission | (typeof SUPERADMIN_ONLY_PERMIS
 export const ALL_PERMISSIONS: readonly Permission[] = [...CONFIGURABLE_PERMISSIONS, ...SUPERADMIN_ONLY_PERMISSIONS];
 
 export const PERMISSION_LABELS: Record<Permission, string> = {
-  lihat_data: "Lihat data & laporan",
+  lihat_overview: "Lihat Overview",
+  lihat_input_data: "Lihat daftar & detail anggota",
+  lihat_shu: "Lihat SHU Cepat",
+  lihat_laporan: "Lihat Laporan Tahunan",
+  lihat_spreadsheet: "Lihat Spreadsheet View",
   lihat_log_aktivitas: "Lihat Log Aktivitas",
   kelola_anggota: "Tambah anggota (scan KTP) & edit profil",
   cetak_kartu: "Cetak kartu anggota",
@@ -71,6 +79,77 @@ export const PERMISSION_LABELS: Record<Permission, string> = {
   kelola_pengguna: "Kelola akun, jabatan & hak akses",
 };
 
+/** Satu kelompok di matriks hak akses: izin-izin yang dipakai di satu halaman. */
+export type PermissionGroup = {
+  id: string;
+  label: string;
+  /** Halaman atau tempat izin itu dipakai, tampil di bawah nama kelompok. */
+  description: string;
+  permissions: readonly ConfigurablePermission[];
+};
+
+/**
+ * Pengelompokan izin per halaman untuk matriks di Kelola Pengguna. Setiap izin
+ * yang bisa diatur muncul tepat sekali.
+ */
+export const PERMISSION_GROUPS: readonly PermissionGroup[] = [
+  {
+    id: "overview",
+    label: "Overview",
+    description: "Ringkasan data koperasi, halaman awal setelah login",
+    permissions: ["lihat_overview"],
+  },
+  {
+    id: "anggota",
+    label: "Input Data & Detail Anggota",
+    description: "Daftar anggota dan halaman detail anggota",
+    permissions: [
+      "lihat_input_data",
+      "kelola_anggota",
+      "transaksi_simpanan",
+      "ubah_status_anggota",
+      "cetak_kartu",
+      "cetak_kwitansi_mutasi",
+    ],
+  },
+  {
+    id: "shu",
+    label: "SHU Cepat",
+    description: "Pembagian SHU per tahun buku",
+    permissions: ["lihat_shu", "isi_shu_bersih"],
+  },
+  {
+    id: "laporan",
+    label: "Laporan Tahunan",
+    description: "Izin cetak & ekspor juga berlaku di SHU Cepat dan Spreadsheet View",
+    permissions: ["lihat_laporan", "cetak_laporan_ekspor"],
+  },
+  {
+    id: "spreadsheet",
+    label: "Spreadsheet View",
+    description: "Tombol Spreadsheet View di bar atas",
+    permissions: ["lihat_spreadsheet"],
+  },
+  {
+    id: "pengaturan",
+    label: "Pengaturan",
+    description: "Menu dan halaman Pengaturan",
+    permissions: ["lihat_pengaturan", "ubah_pengaturan"],
+  },
+  {
+    id: "backup",
+    label: "Backup",
+    description: "Tombol Unduh Backup di sidebar dan pengingat backup harian",
+    permissions: ["unduh_backup"],
+  },
+  {
+    id: "log",
+    label: "Log Aktivitas",
+    description: "Menu dan halaman Log Aktivitas",
+    permissions: ["lihat_log_aktivitas"],
+  },
+];
+
 /** Jabatan (selain Superadmin, yang selalu boleh) yang memegang tiap izin. */
 export type PermissionMatrix = Record<Permission, readonly AppRole[]>;
 
@@ -79,7 +158,11 @@ export type PermissionMatrix = Record<Permission, readonly AppRole[]>;
  * matriks dari database belum bisa dibaca.
  */
 export const DEFAULT_PERMISSION_MATRIX: PermissionMatrix = {
-  lihat_data: ["ketua", "wakil_ketua", "sekretaris", "bendahara"],
+  lihat_overview: ["ketua", "wakil_ketua", "sekretaris", "bendahara"],
+  lihat_input_data: ["ketua", "wakil_ketua", "sekretaris", "bendahara"],
+  lihat_shu: ["ketua", "wakil_ketua", "sekretaris", "bendahara"],
+  lihat_laporan: ["ketua", "wakil_ketua", "sekretaris", "bendahara"],
+  lihat_spreadsheet: ["ketua", "wakil_ketua", "sekretaris", "bendahara"],
   lihat_log_aktivitas: ["ketua", "wakil_ketua"],
   kelola_anggota: ["sekretaris"],
   cetak_kartu: ["sekretaris"],

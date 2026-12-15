@@ -8,9 +8,9 @@ import { fetchActiveRole, fetchPermissionMatrix } from "@/src/features/auth/infr
 const MATRIX_ROUTES: readonly { prefix: string; permission: Permission }[] = [
   { prefix: "/admin/activity-logs", permission: "lihat_log_aktivitas" },
   { prefix: "/admin/pengaturan", permission: "lihat_pengaturan" },
-  { prefix: "/admin/input-data", permission: "lihat_data" },
-  { prefix: "/admin/quick-shu", permission: "lihat_data" },
-  { prefix: "/admin/laporan", permission: "lihat_data" },
+  { prefix: "/admin/input-data", permission: "lihat_input_data" },
+  { prefix: "/admin/quick-shu", permission: "lihat_shu" },
+  { prefix: "/admin/laporan", permission: "lihat_laporan" },
 ];
 
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || "";

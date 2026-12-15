@@ -8,8 +8,16 @@
 -- dinyalakan/dimatikan Superadmin di halaman Kelola Pengguna. Nilai awalnya:
 --
 --   izin                   yang dijaga di database               awal
---   lihat_data             SELECT tabel data anggota, transaksi,  semua jabatan
---                          SHU
+--   lihat_overview         halaman Overview (aplikasi)            semua jabatan
+--   lihat_input_data       halaman Input Data & detail anggota    semua jabatan
+--   lihat_shu              halaman SHU Cepat                      semua jabatan
+--   lihat_laporan          halaman Laporan Tahunan                semua jabatan
+--   lihat_spreadsheet      tombol Spreadsheet View                semua jabatan
+--     Kelima izin lihat di atas membaca tabel yang sama, jadi di database
+--     SELECT tabel data anggota, transaksi, dan SHU diizinkan bila jabatan
+--     punya minimal satu izin lihat (atau unduh_backup, yang memang
+--     mengunduh seluruh data). Pemisahan per halaman dijaga middleware dan
+--     tampilan.
 --   lihat_log_aktivitas    SELECT audit_logs                      ketua, wakil_ketua
 --   kelola_anggota         INSERT members, UPDATE kolom selain    sekretaris
 --                          status (trigger)
@@ -110,13 +118,15 @@ CREATE TABLE IF NOT EXISTS public.role_permissions (
     PRIMARY KEY (role, permission)
 );
 
--- Versi awal tabel ini hanya punya empat izin. Bila masih versi itu,
--- isinya dikosongkan supaya diisi ulang dengan nilai awal yang baru di
--- bawah. Baris superadmin (dari versi yang sempat memasukkan Superadmin ke
--- matriks) dihapus.
+-- Versi awal tabel ini hanya punya empat izin (tanpa izin lihat apa pun).
+-- Bila masih versi itu, isinya dikosongkan supaya diisi ulang dengan nilai
+-- awal di bawah. Baris superadmin (dari versi yang sempat memasukkan
+-- Superadmin ke matriks) dihapus.
 DO $$
 BEGIN
-  IF NOT EXISTS (SELECT 1 FROM public.role_permissions WHERE permission = 'lihat_data') THEN
+  IF NOT EXISTS (
+    SELECT 1 FROM public.role_permissions WHERE permission IN ('lihat_data', 'lihat_overview')
+  ) THEN
     DELETE FROM public.role_permissions;
   END IF;
 END $$;
@@ -125,22 +135,43 @@ DELETE FROM public.role_permissions WHERE role = 'superadmin';
 ALTER TABLE public.role_permissions DROP CONSTRAINT IF EXISTS role_permissions_role_check;
 ALTER TABLE public.role_permissions DROP CONSTRAINT IF EXISTS role_permissions_permission_check;
 ALTER TABLE public.role_permissions DROP CONSTRAINT IF EXISTS superadmin_bukan_pengurus;
+
+-- Versi sebelumnya punya satu izin lihat_data untuk semua halaman data.
+-- Izin itu dipecah per halaman: tiap jabatan mendapat kelima izin lihat
+-- dengan nilai yang sama seperti lihat_data-nya, lalu lihat_data dihapus.
+INSERT INTO public.role_permissions (role, permission, allowed)
+SELECT rp.role, v.permission, rp.allowed
+FROM public.role_permissions rp
+CROSS JOIN (VALUES ('lihat_overview'), ('lihat_input_data'), ('lihat_shu'),
+                   ('lihat_laporan'), ('lihat_spreadsheet')) AS v(permission)
+WHERE rp.permission = 'lihat_data'
+ON CONFLICT (role, permission) DO NOTHING;
+DELETE FROM public.role_permissions WHERE permission = 'lihat_data';
 ALTER TABLE public.role_permissions
   ADD CONSTRAINT role_permissions_role_check
   CHECK (role IN ('ketua', 'wakil_ketua', 'sekretaris', 'bendahara'));
 ALTER TABLE public.role_permissions
   ADD CONSTRAINT role_permissions_permission_check
-  CHECK (permission IN ('lihat_data', 'lihat_log_aktivitas', 'kelola_anggota', 'cetak_kartu',
-                        'cetak_kwitansi_mutasi', 'cetak_laporan_ekspor', 'unduh_backup',
-                        'transaksi_simpanan', 'isi_shu_bersih', 'ubah_status_anggota',
-                        'lihat_pengaturan', 'ubah_pengaturan'));
+  CHECK (permission IN ('lihat_overview', 'lihat_input_data', 'lihat_shu', 'lihat_laporan',
+                        'lihat_spreadsheet', 'lihat_log_aktivitas', 'kelola_anggota',
+                        'cetak_kartu', 'cetak_kwitansi_mutasi', 'cetak_laporan_ekspor',
+                        'unduh_backup', 'transaksi_simpanan', 'isi_shu_bersih',
+                        'ubah_status_anggota', 'lihat_pengaturan', 'ubah_pengaturan'));
 
 -- Nilai awal. DO NOTHING: pengaturan yang sudah diubah Superadmin tidak
 -- ditimpa saat file ini dijalankan ulang.
 INSERT INTO public.role_permissions (role, permission, allowed)
 SELECT r.role, p.permission, (r.role, p.permission) IN (
-    ('ketua', 'lihat_data'), ('wakil_ketua', 'lihat_data'),
-    ('sekretaris', 'lihat_data'), ('bendahara', 'lihat_data'),
+    ('ketua', 'lihat_overview'), ('wakil_ketua', 'lihat_overview'),
+    ('sekretaris', 'lihat_overview'), ('bendahara', 'lihat_overview'),
+    ('ketua', 'lihat_input_data'), ('wakil_ketua', 'lihat_input_data'),
+    ('sekretaris', 'lihat_input_data'), ('bendahara', 'lihat_input_data'),
+    ('ketua', 'lihat_shu'), ('wakil_ketua', 'lihat_shu'),
+    ('sekretaris', 'lihat_shu'), ('bendahara', 'lihat_shu'),
+    ('ketua', 'lihat_laporan'), ('wakil_ketua', 'lihat_laporan'),
+    ('sekretaris', 'lihat_laporan'), ('bendahara', 'lihat_laporan'),
+    ('ketua', 'lihat_spreadsheet'), ('wakil_ketua', 'lihat_spreadsheet'),
+    ('sekretaris', 'lihat_spreadsheet'), ('bendahara', 'lihat_spreadsheet'),
     ('ketua', 'lihat_log_aktivitas'), ('wakil_ketua', 'lihat_log_aktivitas'),
     ('sekretaris', 'kelola_anggota'),
     ('sekretaris', 'cetak_kartu'),
@@ -153,10 +184,11 @@ SELECT r.role, p.permission, (r.role, p.permission) IN (
     ('ketua', 'ubah_pengaturan')
   )
 FROM (VALUES ('ketua'), ('wakil_ketua'), ('sekretaris'), ('bendahara')) AS r(role)
-CROSS JOIN (VALUES ('lihat_data'), ('lihat_log_aktivitas'), ('kelola_anggota'), ('cetak_kartu'),
-                   ('cetak_kwitansi_mutasi'), ('cetak_laporan_ekspor'), ('unduh_backup'),
-                   ('transaksi_simpanan'), ('isi_shu_bersih'), ('ubah_status_anggota'),
-                   ('lihat_pengaturan'), ('ubah_pengaturan')) AS p(permission)
+CROSS JOIN (VALUES ('lihat_overview'), ('lihat_input_data'), ('lihat_shu'), ('lihat_laporan'),
+                   ('lihat_spreadsheet'), ('lihat_log_aktivitas'), ('kelola_anggota'),
+                   ('cetak_kartu'), ('cetak_kwitansi_mutasi'), ('cetak_laporan_ekspor'),
+                   ('unduh_backup'), ('transaksi_simpanan'), ('isi_shu_bersih'),
+                   ('ubah_status_anggota'), ('lihat_pengaturan'), ('ubah_pengaturan')) AS p(permission)
 ON CONFLICT (role, permission) DO NOTHING;
 
 ALTER TABLE public.role_permissions ENABLE ROW LEVEL SECURITY;
@@ -191,6 +223,31 @@ $$;
 REVOKE ALL ON FUNCTION public.has_app_permission(text) FROM public, anon;
 GRANT EXECUTE ON FUNCTION public.has_app_permission(text) TO authenticated;
 
+-- Boleh membaca tabel data (anggota, transaksi, SHU): minimal satu izin
+-- lihat halaman data, atau unduh_backup (backup berisi seluruh data).
+CREATE OR REPLACE FUNCTION public.has_data_read_access()
+RETURNS boolean
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path = public
+AS $$
+  SELECT COALESCE(
+    public.current_app_role() = 'superadmin'
+    OR EXISTS (
+      SELECT 1 FROM public.role_permissions rp
+      WHERE rp.role = public.current_app_role()
+        AND rp.permission IN ('lihat_overview', 'lihat_input_data', 'lihat_shu',
+                              'lihat_laporan', 'lihat_spreadsheet', 'unduh_backup')
+        AND rp.allowed
+    ),
+    false
+  )
+$$;
+
+REVOKE ALL ON FUNCTION public.has_data_read_access() FROM public, anon;
+GRANT EXECUTE ON FUNCTION public.has_data_read_access() TO authenticated;
+
 -- 4. Akun lama dijadikan superadmin (hanya yang belum punya role).
 INSERT INTO public.user_roles (user_id, role)
 SELECT id, 'superadmin' FROM auth.users
@@ -219,17 +276,17 @@ END $$;
 
 -- (SELECT fungsi()) dievaluasi sekali per query, bukan per baris.
 
--- Lihat data: izin lihat_data.
+-- Lihat data: minimal satu izin lihat halaman data (has_data_read_access).
 CREATE POLICY "lihat data" ON public.members
-FOR SELECT TO authenticated USING ((SELECT public.has_app_permission('lihat_data')));
+FOR SELECT TO authenticated USING ((SELECT public.has_data_read_access()));
 CREATE POLICY "lihat data" ON public.member_monthly_savings
-FOR SELECT TO authenticated USING ((SELECT public.has_app_permission('lihat_data')));
+FOR SELECT TO authenticated USING ((SELECT public.has_data_read_access()));
 CREATE POLICY "lihat data" ON public.member_investments
-FOR SELECT TO authenticated USING ((SELECT public.has_app_permission('lihat_data')));
+FOR SELECT TO authenticated USING ((SELECT public.has_data_read_access()));
 CREATE POLICY "lihat data" ON public.member_service_contributions
-FOR SELECT TO authenticated USING ((SELECT public.has_app_permission('lihat_data')));
+FOR SELECT TO authenticated USING ((SELECT public.has_data_read_access()));
 CREATE POLICY "lihat data" ON public.fiscal_year_shu
-FOR SELECT TO authenticated USING ((SELECT public.has_app_permission('lihat_data')));
+FOR SELECT TO authenticated USING ((SELECT public.has_data_read_access()));
 
 -- Pengaturan koperasi (nama, logo, nominal simpanan) dibaca seluruh
 -- aplikasi, jadi tetap terbaca semua pengurus.

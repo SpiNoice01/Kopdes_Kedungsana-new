@@ -66,7 +66,7 @@ export async function resetPengurusPassword(input: { userId: string; password: s
 
 export async function setRolePermission(input: {
   role: string;
-  permission: string;
+  permissions: string[];
   allowed: boolean;
 }): Promise<UseCaseResult> {
   return run("Gagal menyimpan hak akses jabatan.", (useCase, caller) => useCase.setRolePermission(caller, input));

@@ -12,14 +12,15 @@ import {
 } from "@/src/actions/user-management-actions";
 import {
   APP_ROLES,
-  CONFIGURABLE_PERMISSIONS,
   CONFIGURABLE_ROLES,
+  PERMISSION_GROUPS,
   PERMISSION_LABELS,
   ROLE_LABELS,
   hasPermission,
   type AppRole,
   type ConfigurablePermission,
   type ConfigurableRole,
+  type PermissionGroup,
 } from "@/src/features/auth/domain/roles";
 import { useRole } from "@/src/features/auth/presentation/role-context";
 import { MIN_PASSWORD_LENGTH, type PengurusAccount } from "../domain/pengurus-account";
@@ -380,41 +381,163 @@ function AccountRow({ account, onChanged, onFeedback }: AccountRowProps) {
  * database at once; other pengurus see the new screens on their next page
  * load.
  */
+type SwitchState = "on" | "off" | "partial";
+
+/**
+ * Saklar matriks. "partial" dipakai saklar halaman bila izinnya campuran.
+ * size "sm" untuk izin di dalam kelompok halaman, supaya saklar halaman
+ * tetap yang paling menonjol.
+ */
+function MatrixSwitch({
+  state,
+  label,
+  title,
+  busy,
+  disabled,
+  onClick,
+  size = "md",
+}: {
+  state: SwitchState;
+  label: string;
+  title: string;
+  busy: boolean;
+  disabled: boolean;
+  onClick: () => void;
+  size?: "md" | "sm";
+}) {
+  const track = state === "on" ? "bg-emerald-500" : state === "partial" ? "bg-amber-400" : "bg-slate-300";
+  const small = size === "sm";
+  // Jarak tepi 2px di kedua sisi; "partial" tepat di tengah.
+  // md: track 36px, knob 16px -> 2 / 10 / 18px. sm: track 28px, knob 12px -> 2 / 8 / 14px.
+  const knob =
+    state === "on"
+      ? small
+        ? "translate-x-[14px]"
+        : "translate-x-[18px]"
+      : state === "partial"
+        ? small
+          ? "translate-x-[8px]"
+          : "translate-x-[10px]"
+        : "translate-x-[2px]";
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={state === "partial" ? "mixed" : state === "on"}
+      aria-label={label}
+      title={title}
+      onClick={onClick}
+      disabled={disabled}
+      className={`relative inline-flex flex-shrink-0 items-center rounded-full transition-colors disabled:opacity-50 cursor-pointer disabled:cursor-wait ${
+        small ? "h-4 w-7" : "h-5 w-9"
+      } ${track}`}
+    >
+      <span
+        className={`inline-block rounded-full bg-white shadow transition-transform ${small ? "h-3 w-3" : "h-4 w-4"} ${knob} ${
+          busy ? "animate-pulse" : ""
+        }`}
+      />
+    </button>
+  );
+}
+
 function PermissionMatrixCard({ onFeedback }: { onFeedback: (feedback: Feedback) => void }) {
   const { matrix, reloadPermissions } = useRole();
-  const [busyCell, setBusyCell] = useState<string | null>(null);
+  const [busyKey, setBusyKey] = useState<string | null>(null);
+  const [openGroups, setOpenGroups] = useState<Set<string>>(() => new Set());
 
-  const toggle = async (role: ConfigurableRole, permission: ConfigurablePermission) => {
-    const allowed = !hasPermission(role, permission, matrix);
-    setBusyCell(`${role}:${permission}`);
+  const toggleOpen = (groupId: string) =>
+    setOpenGroups((current) => {
+      const next = new Set(current);
+      if (next.has(groupId)) next.delete(groupId);
+      else next.add(groupId);
+      return next;
+    });
+
+  const groupState = (role: ConfigurableRole, group: PermissionGroup): SwitchState => {
+    const allowedCount = group.permissions.filter((permission) => hasPermission(role, permission, matrix)).length;
+    if (allowedCount === 0) return "off";
+    return allowedCount === group.permissions.length ? "on" : "partial";
+  };
+
+  const save = async (
+    key: string,
+    role: ConfigurableRole,
+    permissions: readonly ConfigurablePermission[],
+    allowed: boolean,
+    logMessage: string,
+  ) => {
+    setBusyKey(key);
     onFeedback(null);
-    const result = await setRolePermission({ role, permission, allowed });
+    const result = await setRolePermission({ role, permissions: [...permissions], allowed });
     if (result.success) {
-      addAuditLog(
-        "ROLE_PERMISSION_UPDATE",
-        `${allowed ? "Menyalakan" : "Mematikan"} izin "${PERMISSION_LABELS[permission]}" untuk jabatan ${ROLE_LABELS[role]}.`,
-        "warning",
-      );
+      addAuditLog("ROLE_PERMISSION_UPDATE", logMessage, "warning");
       await reloadPermissions();
     } else {
       onFeedback({ message: result.message, isError: true });
     }
-    setBusyCell(null);
+    setBusyKey(null);
   };
+
+  const togglePermission = (role: ConfigurableRole, permission: ConfigurablePermission) => {
+    const allowed = !hasPermission(role, permission, matrix);
+    void save(
+      `${role}:${permission}`,
+      role,
+      [permission],
+      allowed,
+      `${allowed ? "Menyalakan" : "Mematikan"} izin "${PERMISSION_LABELS[permission]}" untuk jabatan ${ROLE_LABELS[role]}.`,
+    );
+  };
+
+  /** Saklar halaman: menyalakan semua izin halaman itu, atau mematikan semua bila sudah menyala semua. */
+  const toggleGroup = (role: ConfigurableRole, group: PermissionGroup) => {
+    if (group.permissions.length === 1) {
+      togglePermission(role, group.permissions[0]);
+      return;
+    }
+    const allowed = groupState(role, group) !== "on";
+    void save(
+      `${role}:group:${group.id}`,
+      role,
+      group.permissions,
+      allowed,
+      `${allowed ? "Menyalakan" : "Mematikan"} semua izin halaman "${group.label}" (${group.permissions.length} izin) untuk jabatan ${ROLE_LABELS[role]}.`,
+    );
+  };
+
+  const groupTitle = (state: SwitchState) =>
+    state === "on"
+      ? "Semua izin halaman ini menyala, klik untuk mematikan semua"
+      : state === "partial"
+        ? "Sebagian izin halaman ini menyala, klik untuk menyalakan semua"
+        : "Semua izin halaman ini mati, klik untuk menyalakan semua";
 
   return (
     <div className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm space-y-3">
       <div>
         <h3 className="text-sm font-bold text-slate-800">Hak Akses per Jabatan</h3>
         <p className="text-xs text-slate-500 mt-1 max-w-2xl">
-          Nyalakan atau matikan izin tiap jabatan. Superadmin selalu bisa semuanya.
+          Nyalakan atau matikan izin tiap jabatan per halaman. Buka halaman untuk mengatur izinnya satu per satu.
+          Superadmin selalu bisa semuanya.
         </p>
+        <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] text-slate-500">
+          <span className="inline-flex items-center gap-1.5">
+            <span className="h-2.5 w-2.5 rounded-full bg-emerald-500" aria-hidden /> Semua izin menyala
+          </span>
+          <span className="inline-flex items-center gap-1.5">
+            <span className="h-2.5 w-2.5 rounded-full bg-amber-400" aria-hidden /> Sebagian izin menyala
+          </span>
+          <span className="inline-flex items-center gap-1.5">
+            <span className="h-2.5 w-2.5 rounded-full bg-slate-300" aria-hidden /> Mati
+          </span>
+        </div>
       </div>
       <div className="overflow-x-auto rounded-xl border border-slate-200">
         <table className="min-w-full text-xs">
           <thead className="bg-slate-50 text-slate-600">
             <tr>
-              <th className="px-3 py-2 text-left font-bold">Aksi</th>
+              <th className="px-3 py-2 text-left font-bold">Halaman / Aksi</th>
               {CONFIGURABLE_ROLES.map((role) => (
                 <th key={role} className="px-3 py-2 text-center font-bold whitespace-nowrap">
                   {ROLE_LABELS[role]}
@@ -422,39 +545,90 @@ function PermissionMatrixCard({ onFeedback }: { onFeedback: (feedback: Feedback)
               ))}
             </tr>
           </thead>
-          <tbody className="divide-y divide-slate-100 text-slate-700">
-            {CONFIGURABLE_PERMISSIONS.map((permission) => (
-              <tr key={permission}>
-                <td className="px-3 py-2 font-medium">{PERMISSION_LABELS[permission]}</td>
-                {CONFIGURABLE_ROLES.map((role) => {
-                  const allowed = hasPermission(role, permission, matrix);
-                  const cell = `${role}:${permission}`;
-                  return (
-                    <td key={role} className="px-3 py-2 text-center">
+          {PERMISSION_GROUPS.map((group) => {
+            const expandable = group.permissions.length > 1;
+            const isOpen = expandable && openGroups.has(group.id);
+            return (
+              <tbody key={group.id} className="border-t border-slate-200 text-slate-700">
+                <tr className="bg-white">
+                  <td className="px-3 py-2.5">
+                    {expandable ? (
                       <button
                         type="button"
-                        role="switch"
-                        aria-checked={allowed}
-                        aria-label={`${PERMISSION_LABELS[permission]} untuk ${ROLE_LABELS[role]}`}
-                        title={allowed ? "Izin menyala, klik untuk mematikan" : "Izin mati, klik untuk menyalakan"}
-                        onClick={() => void toggle(role, permission)}
-                        disabled={busyCell !== null}
-                        className={`relative inline-flex h-5 w-9 flex-shrink-0 items-center rounded-full transition-colors disabled:opacity-50 cursor-pointer disabled:cursor-wait ${
-                          allowed ? "bg-emerald-500" : "bg-slate-300"
-                        }`}
+                        onClick={() => toggleOpen(group.id)}
+                        aria-expanded={isOpen}
+                        className="flex w-full items-start gap-2 text-left cursor-pointer"
                       >
-                        <span
-                          className={`inline-block h-4 w-4 rounded-full bg-white shadow transition-transform ${
-                            allowed ? "translate-x-4" : "translate-x-0.5"
-                          } ${busyCell === cell ? "animate-pulse" : ""}`}
-                        />
+                        <svg
+                          className={`mt-0.5 h-3.5 w-3.5 flex-shrink-0 text-slate-400 transition-transform ${isOpen ? "rotate-90" : ""}`}
+                          fill="none"
+                          viewBox="0 0 24 24"
+                          stroke="currentColor"
+                        >
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M9 5l7 7-7 7" />
+                        </svg>
+                        <span>
+                          <span className="block font-bold text-slate-800">
+                            {group.label}
+                            <span className="ml-1.5 font-medium text-slate-400">({group.permissions.length} izin)</span>
+                          </span>
+                          <span className="block text-[11px] text-slate-500">{group.description}</span>
+                        </span>
                       </button>
-                    </td>
-                  );
-                })}
-              </tr>
-            ))}
-          </tbody>
+                    ) : (
+                      <div className="flex items-start gap-2">
+                        <span className="h-3.5 w-3.5 flex-shrink-0" aria-hidden />
+                        <span>
+                          <span className="block font-bold text-slate-800">{group.label}</span>
+                          <span className="block text-[11px] text-slate-500">
+                            {PERMISSION_LABELS[group.permissions[0]]} · {group.description}
+                          </span>
+                        </span>
+                      </div>
+                    )}
+                  </td>
+                  {CONFIGURABLE_ROLES.map((role) => {
+                    const state = groupState(role, group);
+                    const key = expandable ? `${role}:group:${group.id}` : `${role}:${group.permissions[0]}`;
+                    return (
+                      <td key={role} className="px-3 py-2.5 text-center align-middle">
+                        <MatrixSwitch
+                          state={state}
+                          label={`${group.label} untuk ${ROLE_LABELS[role]}`}
+                          title={expandable ? groupTitle(state) : state === "on" ? "Izin menyala, klik untuk mematikan" : "Izin mati, klik untuk menyalakan"}
+                          busy={busyKey === key}
+                          disabled={busyKey !== null}
+                          onClick={() => toggleGroup(role, group)}
+                        />
+                      </td>
+                    );
+                  })}
+                </tr>
+                {isOpen &&
+                  group.permissions.map((permission) => (
+                    <tr key={permission} className="bg-slate-50/60">
+                      <td className="py-2 pl-10 pr-3 font-medium">{PERMISSION_LABELS[permission]}</td>
+                      {CONFIGURABLE_ROLES.map((role) => {
+                        const allowed = hasPermission(role, permission, matrix);
+                        return (
+                          <td key={role} className="px-3 py-2 text-center">
+                            <MatrixSwitch
+                              state={allowed ? "on" : "off"}
+                              label={`${PERMISSION_LABELS[permission]} untuk ${ROLE_LABELS[role]}`}
+                              title={allowed ? "Izin menyala, klik untuk mematikan" : "Izin mati, klik untuk menyalakan"}
+                              busy={busyKey === `${role}:${permission}`}
+                              disabled={busyKey !== null}
+                              onClick={() => togglePermission(role, permission)}
+                              size="sm"
+                            />
+                          </td>
+                        );
+                      })}
+                    </tr>
+                  ))}
+              </tbody>
+            );
+          })}
         </table>
       </div>
     </div>

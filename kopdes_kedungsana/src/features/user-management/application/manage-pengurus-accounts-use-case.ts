@@ -118,16 +118,21 @@ export class ManagePengurusAccountsUseCase {
    */
   async setRolePermission(
     callerId: string | null,
-    input: { role: string; permission: string; allowed: boolean },
+    input: { role: string; permissions: string[]; allowed: boolean },
   ): Promise<UseCaseResult> {
     const denied = await this.authorize(callerId);
     if (denied) return fail(denied);
 
-    if (!isConfigurableRole(input.role) || !isConfigurablePermission(input.permission)) {
+    const { role, permissions } = input;
+    if (!isConfigurableRole(role) || permissions.length === 0) {
+      return fail("Hak akses ini dikunci dan tidak bisa diubah.");
+    }
+    const validPermissions = permissions.filter(isConfigurablePermission);
+    if (validPermissions.length !== permissions.length) {
       return fail("Hak akses ini dikunci dan tidak bisa diubah.");
     }
 
-    await this.repository.setRolePermission(input.role, input.permission, input.allowed);
+    await this.repository.setRolePermissions(role, validPermissions, input.allowed);
     return ok(null);
   }
 }

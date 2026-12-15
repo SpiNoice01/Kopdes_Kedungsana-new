@@ -108,10 +108,18 @@ export class SupabasePengurusAccountRepository implements PengurusAccountReposit
     if (error) throw new Error(`Gagal mengganti kata sandi: ${error.message}`);
   }
 
-  async setRolePermission(role: ConfigurableRole, permission: ConfigurablePermission, allowed: boolean): Promise<void> {
+  async setRolePermissions(
+    role: ConfigurableRole,
+    permissions: ConfigurablePermission[],
+    allowed: boolean,
+  ): Promise<void> {
+    const updatedAt = new Date().toISOString();
     const { error } = await this.admin
       .from("role_permissions")
-      .upsert({ role, permission, allowed, updated_at: new Date().toISOString() }, { onConflict: "role,permission" });
+      .upsert(
+        permissions.map((permission) => ({ role, permission, allowed, updated_at: updatedAt })),
+        { onConflict: "role,permission" },
+      );
     if (error) throw new Error(`Gagal menyimpan hak akses jabatan: ${error.message}`);
   }
 }

@@ -23,6 +23,10 @@ export interface PengurusAccountRepository {
   /** Deactivating cuts data access at once (RLS) and blocks future logins. */
   setActive(userId: string, active: boolean): Promise<void>;
   setPassword(userId: string, password: string): Promise<void>;
-  /** Turns one permission on or off for one jabatan (role_permissions). Takes effect at once (RLS). */
-  setRolePermission(role: ConfigurableRole, permission: ConfigurablePermission, allowed: boolean): Promise<void>;
+  /**
+   * Turns one or more permissions on or off for one jabatan (role_permissions)
+   * in a single upsert, used by both the single switch and the per-page switch.
+   * Takes effect at once (RLS).
+   */
+  setRolePermissions(role: ConfigurableRole, permissions: ConfigurablePermission[], allowed: boolean): Promise<void>;
 }

@@ -28,9 +28,9 @@ type NavigationItem = {
 
 const navigationItems: NavigationItem[] = [
   { href: "/admin/overview", label: "Overview" },
-  { href: "/admin/input-data", label: "Input Data", permission: "lihat_data" },
-  { href: "/admin/quick-shu", label: "SHU Cepat", permission: "lihat_data" },
-  { href: "/admin/laporan", label: "Laporan Tahunan", permission: "lihat_data" },
+  { href: "/admin/input-data", label: "Data Anggota", permission: "lihat_input_data" },
+  { href: "/admin/quick-shu", label: "SHU Cepat", permission: "lihat_shu" },
+  { href: "/admin/laporan", label: "Laporan Tahunan", permission: "lihat_laporan" },
 ];
 
 export function AdminShell({ children }: AdminShellProps) {
@@ -406,7 +406,7 @@ export function AdminShell({ children }: AdminShellProps) {
               {isSettingsPage && <InstallAppButton compactOnMobile />}
 
               {/* Appbar Spreadsheet View Trigger Button */}
-              {!isRoleLoading && can("lihat_data") && (
+              {!isRoleLoading && can("lihat_spreadsheet") && (
               <button
                 onClick={() => setIsSpreadsheetOpen(true)}
                 aria-label="Spreadsheet View"
@@ -422,12 +422,12 @@ export function AdminShell({ children }: AdminShellProps) {
           </header>
 
           <main className="flex-1 p-4 sm:p-6 overflow-y-auto overflow-x-hidden bg-primary-soft print:p-0 print:overflow-visible print:bg-white print:block">
-            {/* Overview tetap jadi halaman awal; tanpa izin lihat_data isinya diganti pesan. */}
-            {pathname.startsWith("/admin/overview") && !isRoleLoading && !can("lihat_data") ? (
+            {/* Overview tetap jadi halaman awal (menu dan tujuan redirect); tanpa izin lihat_overview isinya diganti pesan. */}
+            {pathname.startsWith("/admin/overview") && !isRoleLoading && !can("lihat_overview") ? (
               <section className="max-w-xl mx-auto mt-10 rounded-3xl border border-slate-200 bg-white p-6 text-center shadow-sm">
                 <h2 className="text-base font-bold text-slate-800">Selamat datang</h2>
                 <p className="mt-2 text-sm text-slate-600">
-                  Jabatan Anda belum diberi izin melihat data koperasi. Hubungi Superadmin bila Anda memerlukan akses ini.
+                  Jabatan Anda belum diberi izin melihat Overview. Gunakan menu di samping, atau hubungi Superadmin bila Anda memerlukan akses ini.
                 </p>
               </section>
             ) : (
