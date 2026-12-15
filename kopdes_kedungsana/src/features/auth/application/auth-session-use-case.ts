@@ -1,5 +1,5 @@
 import type { AuthRepository } from "../domain/auth-repository";
-import type { AppRole } from "../domain/roles";
+import type { AppRole, PermissionMatrix } from "../domain/roles";
 
 /**
  * Session checks used by the admin panel: block the panel when the session
@@ -10,6 +10,10 @@ export class AuthSessionUseCase {
 
   getCurrentRole(): Promise<AppRole | null> {
     return this.authRepository.getCurrentRole();
+  }
+
+  getPermissionMatrix(): Promise<PermissionMatrix> {
+    return this.authRepository.getPermissionMatrix();
   }
 
   hasActiveSession(): Promise<boolean> {

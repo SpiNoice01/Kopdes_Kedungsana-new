@@ -1,14 +1,6 @@
 import ExcelJS from "exceljs";
-import { supabase } from "@/src/utils/supabase-client";
-
-const RESTORE_TABLES = [
-  "members",
-  "member_monthly_savings",
-  "member_investments",
-  "member_service_contributions",
-  "fiscal_year_shu",
-  "cooperative_settings",
-] as const;
+import { restoreTableRows } from "@/src/actions/restore-actions";
+import { RESTORE_TABLES, type RestoreTable } from "../domain/restore-tables";
 
 // Must match backup-exporter.ts's truncation marker exactly, a column that
 // got truncated during backup (currently only members.photo_url, which
@@ -22,12 +14,12 @@ const MAX_SAFE_RESTORE_TEXT_LENGTH = 30_000;
 // Columns that older backup files still carry but that were dropped from the
 // schema (database/migrations/0001_schema.sql). Writing them back would make
 // the whole restore fail with "column not found", so they are skipped.
-const RETIRED_COLUMNS: Partial<Record<(typeof RESTORE_TABLES)[number], ReadonlySet<string>>> = {
+const RETIRED_COLUMNS: Partial<Record<RestoreTable, ReadonlySet<string>>> = {
   cooperative_settings: new Set(["pct_jasa_modal", "pct_jasa_transaksi"]),
 };
 
 export type ParsedRestoreTable = {
-  table: (typeof RESTORE_TABLES)[number];
+  table: RestoreTable;
   rows: Record<string, unknown>[];
 };
 
@@ -114,23 +106,32 @@ export const parseBackupWorkbook = async (file: File): Promise<ParsedRestoreData
 
 export type RestoreSummary = { table: string; rowCount: number }[];
 
-// cooperative_settings is a true singleton (exactly one row, never inserted
-// again after initial seed), its RLS policy only grants UPDATE to the
-// authenticated role, not INSERT (matches settings-repository.ts, which
-// only ever calls .update().eq("id", ...), never .insert()). Postgres's
-// INSERT ... ON CONFLICT DO UPDATE always attempts the INSERT branch first
-// even when a conflict is expected, so .upsert() on this table fails RLS
-// before it ever reaches the UPDATE fallback. Plain .update() sidesteps
-// that entirely, and is also more correct: restore should never create a
-// second settings row regardless of what RLS would otherwise allow.
-const SINGLETON_UPDATE_ONLY_TABLES = new Set<(typeof RESTORE_TABLES)[number]>(["cooperative_settings"]);
+// Server Actions accept at most 1 MB per call. Rows are sent in batches
+// well under that (a single row is at most ~30 KB, see
+// MAX_SAFE_RESTORE_TEXT_LENGTH above).
+const MAX_BATCH_CHARS = 400_000;
+
+const toBatches = (rows: Record<string, unknown>[]): Record<string, unknown>[][] => {
+  const batches: Record<string, unknown>[][] = [];
+  let current: Record<string, unknown>[] = [];
+  let size = 0;
+  for (const row of rows) {
+    const rowSize = JSON.stringify(row).length;
+    if (current.length > 0 && size + rowSize > MAX_BATCH_CHARS) {
+      batches.push(current);
+      current = [];
+      size = 0;
+    }
+    current.push(row);
+    size += rowSize;
+  }
+  if (current.length > 0) batches.push(current);
+  return batches;
+};
 
 /**
- * Upserts row-by-row (not one batched call per table) so each row can carry
- * its own set of columns, required because a truncated field is dropped
- * per-row above, and a single batched upsert requires every row in the call
- * to share the exact same columns. Data volumes here are small (village
- * cooperative scale), so the extra round-trips are not a real cost.
+ * Writes the parsed backup back through the server (restoreTableRows), which
+ * checks that the caller may restore and writes with the service role.
  */
 export const performDatabaseRestore = async (
   data: ParsedRestoreData,
@@ -141,15 +142,12 @@ export const performDatabaseRestore = async (
   for (const { table, rows } of data.tables) {
     if (rows.length === 0) continue;
 
-    for (let i = 0; i < rows.length; i++) {
-      const row = rows[i];
-      const { error } = SINGLETON_UPDATE_ONLY_TABLES.has(table)
-        ? await supabase.from(table).update(row).eq("id", row.id as string)
-        : await supabase.from(table).upsert(row, { onConflict: "id" });
-      if (error) {
-        throw new Error(`Gagal restore ${table} (baris id=${row.id}): ${error.message}`);
-      }
-      onProgress?.(table, i + 1, rows.length);
+    let done = 0;
+    for (const batch of toBatches(rows)) {
+      const result = await restoreTableRows(table, batch);
+      if (!result.success) throw new Error(result.message);
+      done += batch.length;
+      onProgress?.(table, done, rows.length);
     }
 
     summary.push({ table, rowCount: rows.length });

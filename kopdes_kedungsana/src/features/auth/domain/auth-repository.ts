@@ -1,5 +1,5 @@
 import type { AuthUser } from "./auth-user";
-import type { AppRole } from "./roles";
+import type { AppRole, PermissionMatrix } from "./roles";
 
 export type LoginPayload = {
   identifier: string;
@@ -24,6 +24,8 @@ export interface AuthRepository {
    * Throws when the role could not be read (network/database error).
    */
   getCurrentRole(): Promise<AppRole | null>;
+  /** Per-jabatan permissions set by Superadmin. Throws when they could not be read. */
+  getPermissionMatrix(): Promise<PermissionMatrix>;
   /** True while this browser still holds a session. */
   hasActiveSession(): Promise<boolean>;
   /** Drops the session stored in this browser only (other devices stay signed in). */

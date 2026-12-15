@@ -2,13 +2,15 @@ import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 import { createServerClient } from "@supabase/ssr";
 import { hasPermission, type AppRole, type Permission } from "@/src/features/auth/domain/roles";
-import { fetchActiveRole } from "@/src/features/auth/infrastructure/role-query";
+import { fetchActiveRole, fetchPermissionMatrix } from "@/src/features/auth/infrastructure/role-query";
 
-// Halaman admin yang hanya boleh dibuka peran tertentu. Selebihnya terbuka
-// untuk semua akun dengan peran aktif.
-const RESTRICTED_ROUTES: readonly { prefix: string; permission: Permission }[] = [
-  { prefix: "/admin/pengguna", permission: "kelola_pengguna" },
+// Halaman yang mengikuti matriks hak akses yang diatur Superadmin.
+const MATRIX_ROUTES: readonly { prefix: string; permission: Permission }[] = [
   { prefix: "/admin/activity-logs", permission: "lihat_log_aktivitas" },
+  { prefix: "/admin/pengaturan", permission: "lihat_pengaturan" },
+  { prefix: "/admin/input-data", permission: "lihat_input_data" },
+  { prefix: "/admin/quick-shu", permission: "lihat_shu" },
+  { prefix: "/admin/laporan", permission: "lihat_laporan" },
 ];
 
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || "";
@@ -40,8 +42,8 @@ export async function middleware(request: NextRequest) {
     data: { user },
   } = await supabase.auth.getUser();
 
-  // Peran aktif akun ini. Tanpa peran aktif, database menolak semua
-  // baca/tulis data. Gagal membaca dianggap tanpa peran: pengguna diarahkan
+  // Jabatan aktif akun ini. Tanpa jabatan aktif, database menolak semua
+  // baca/tulis data. Gagal membaca dianggap tanpa jabatan: pengguna diarahkan
   // ke login tanpa di-logout, jadi cukup mencoba lagi.
   let role: AppRole | null = null;
   if (user) {
@@ -56,8 +58,8 @@ export async function middleware(request: NextRequest) {
   const isLoginPage = pathname === "/login";
 
   if (isLoginPage) {
-    // Sudah login dan punya peran: langsung ke panel admin. Akun tanpa
-    // peran tetap ditampilkan form login (beserta pesannya).
+    // Sudah login dan punya jabatan: langsung ke panel admin. Akun tanpa
+    // jabatan tetap ditampilkan form login (beserta pesannya).
     if (user && role) {
       return NextResponse.redirect(new URL("/admin/overview", request.url));
     }
@@ -75,9 +77,20 @@ export async function middleware(request: NextRequest) {
     return NextResponse.redirect(loginUrl);
   }
 
-  const restricted = RESTRICTED_ROUTES.find((route) => pathname.startsWith(route.prefix));
-  if (restricted && !hasPermission(role, restricted.permission)) {
+  if (pathname.startsWith("/admin/pengguna") && !hasPermission(role, "kelola_pengguna")) {
     return NextResponse.redirect(new URL("/admin/overview", request.url));
+  }
+
+  // Gagal membaca matriks dianggap tidak berizin (Superadmin tetap boleh).
+  const matrixRoute = MATRIX_ROUTES.find((route) => pathname.startsWith(route.prefix));
+  if (matrixRoute && role !== "superadmin") {
+    let allowed = false;
+    try {
+      allowed = hasPermission(role, matrixRoute.permission, await fetchPermissionMatrix(supabase));
+    } catch (error) {
+      console.error(error);
+    }
+    if (!allowed) return NextResponse.redirect(new URL("/admin/overview", request.url));
   }
 
   return response;

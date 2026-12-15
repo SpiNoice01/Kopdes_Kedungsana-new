@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import Image from "next/image";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { ReactNode, useEffect, useMemo, useState } from "react";
 import SpreadsheetModal from "./spreadsheet-modal";
 import { BackupPromptModal } from "./backup-prompt-modal";
@@ -13,26 +13,24 @@ import { checkIfBackupNeeded, getBackupIdentity } from "../infrastructure/backup
 import { InstallAppButton } from "@/src/shared/pwa/install-app-button";
 import { useRole } from "../../auth/presentation/role-context";
 import { PermissionGate } from "../../auth/presentation/permission-gate";
-import { ROLE_LABELS } from "../../auth/domain/roles";
+import { ROLE_LABELS, type Permission } from "../../auth/domain/roles";
 
 type AdminShellProps = {
   children: ReactNode;
 };
 
-// Menu "Kelola Pengguna" di sidebar disembunyikan. Halaman /admin/pengguna
-// tetap ada dan tetap dijaga izin kelola_pengguna; hanya tautannya yang tidak tampil.
-const SHOW_KELOLA_PENGGUNA_MENU = false;
-
 type NavigationItem = {
   href: string;
   label: string;
+  /** Menu disembunyikan bila jabatan tidak punya izin ini. */
+  permission?: Permission;
 };
 
 const navigationItems: NavigationItem[] = [
   { href: "/admin/overview", label: "Overview" },
-  { href: "/admin/input-data", label: "Input Data" },
-  { href: "/admin/quick-shu", label: "SHU Cepat" },
-  { href: "/admin/laporan", label: "Laporan Tahunan" },
+  { href: "/admin/input-data", label: "Data Anggota", permission: "lihat_input_data" },
+  { href: "/admin/quick-shu", label: "SHU Cepat", permission: "lihat_shu" },
+  { href: "/admin/laporan", label: "Laporan Tahunan", permission: "lihat_laporan" },
 ];
 
 export function AdminShell({ children }: AdminShellProps) {
@@ -46,7 +44,9 @@ export function AdminShell({ children }: AdminShellProps) {
   } | null>(null);
   const [isSessionExpired, setIsSessionExpired] = useState(false);
   const pathname = usePathname();
-  const { role } = useRole();
+  const router = useRouter();
+  const { role, can, isLoading: isRoleLoading } = useRole();
+  const canBackup = can("unduh_backup");
 
   // The middleware verifies the session on every request, but a session can
   // still expire while a page stays open; RLS then silently hides data and
@@ -106,13 +106,15 @@ export function AdminShell({ children }: AdminShellProps) {
   // Backup lock modal: check once per mount whether this admin still needs
   // today's backup; the actual download only happens from the admin's click
   // inside BackupPromptModal, never silently (see docs/Backlog_Fitur_Plug_and_Play.md).
+  // Only for jabatan allowed to download backups (unduh_backup).
   useEffect(() => {
+    if (isRoleLoading || !canBackup) return;
     checkIfBackupNeeded().then((result) => {
       if (result?.needed) {
         setBackupPrompt({ identity: result.identity, mode: "required" });
       }
     });
-  }, []);
+  }, [isRoleLoading, canBackup]);
 
   const openManualBackup = async () => {
     const identity = await getBackupIdentity();
@@ -124,6 +126,15 @@ export function AdminShell({ children }: AdminShellProps) {
   };
 
   const isSettingsPage = pathname.startsWith("/admin/pengaturan");
+
+  const handleLogout = async () => {
+    // The log needs the session's access token, so it must finish before
+    // signOut() invalidates that session.
+    await addAuditLog("LOGOUT", "Admin melakukan logout secara manual dari sistem.", "info");
+    await authDependencies.authSessionUseCase.signOutLocal();
+    router.push("/");
+  };
+
 
   // Close the mobile drawer after navigating, and on Escape.
   useEffect(() => {
@@ -202,7 +213,9 @@ export function AdminShell({ children }: AdminShellProps) {
             </div>
 
             <nav className="mt-6 space-y-1">
-              {navigationItems.map((item) => {
+              {navigationItems
+                .filter((item) => !item.permission || (!isRoleLoading && can(item.permission)))
+                .map((item) => {
                 const isActive = pathname.startsWith(item.href);
 
                 return (
@@ -230,8 +243,6 @@ export function AdminShell({ children }: AdminShellProps) {
           </div>
 
           <div className="border-t border-white/10 pt-4 space-y-1">
-            {/* Menu Kelola Pengguna disembunyikan sementara. Ubah ke true untuk menampilkan lagi. */}
-            {SHOW_KELOLA_PENGGUNA_MENU && (
             <PermissionGate permission="kelola_pengguna">
               <Link
                 href="/admin/pengguna"
@@ -251,9 +262,9 @@ export function AdminShell({ children }: AdminShellProps) {
                 </span>
               </Link>
             </PermissionGate>
-            )}
 
             {/* Pengaturan (bottom fixed) */}
+            <PermissionGate permission="lihat_pengaturan">
             <Link
               href="/admin/pengaturan"
               className={`flex items-center rounded-xl px-3 py-2 text-sm transition-colors ${
@@ -272,8 +283,9 @@ export function AdminShell({ children }: AdminShellProps) {
                 Pengaturan
               </span>
             </Link>
+            </PermissionGate>
 
-            {/* Log Aktivitas: khusus Superadmin */}
+            {/* Log Aktivitas */}
             <PermissionGate permission="lihat_log_aktivitas">
             <Link
               href="/admin/activity-logs"
@@ -293,6 +305,40 @@ export function AdminShell({ children }: AdminShellProps) {
               </span>
             </Link>
             </PermissionGate>
+
+            {/* Unduh Backup */}
+            {canBackup && (
+              <button
+                type="button"
+                onClick={() => void openManualBackup()}
+                className="flex w-full items-center rounded-xl px-3 py-2 text-sm text-white/80 transition-colors hover:bg-white/10 cursor-pointer"
+              >
+                <span className="inline-flex h-6 w-6 items-center justify-center text-xs font-semibold">
+                  <svg className="h-5 w-5 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5 5-5M12 15V3" />
+                  </svg>
+                </span>
+                <span className={`ml-3 ${labelClass}`}>
+                  Unduh Backup
+                </span>
+              </button>
+            )}
+
+            {/* Keluar (Logout) */}
+            <button
+              type="button"
+              onClick={() => void handleLogout()}
+              className="flex w-full items-center rounded-xl px-3 py-2 text-sm text-white/80 transition-colors hover:bg-red-500/20 hover:text-white cursor-pointer"
+            >
+              <span className="inline-flex h-6 w-6 items-center justify-center text-xs font-semibold">
+                <svg className="h-5 w-5 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
+                </svg>
+              </span>
+              <span className={`ml-3 ${labelClass}`}>
+                Keluar
+              </span>
+            </button>
           </div>
         </aside>
 
@@ -349,32 +395,18 @@ export function AdminShell({ children }: AdminShellProps) {
             <div className="flex items-center gap-2 flex-shrink-0">
               {role && (
                 <span
-                  title="Peran akun yang sedang login"
+                  title="Jabatan akun yang sedang login"
                   className="hidden md:inline-flex items-center rounded-full border border-primary/20 bg-primary/5 px-3 py-1 text-xs font-semibold text-primary"
                 >
                   {ROLE_LABELS[role]}
                 </span>
               )}
 
-              {/* Appbar manual backup trigger (Pengaturan page only) */}
-              {isSettingsPage && (
-                <button
-                  type="button"
-                  onClick={() => void openManualBackup()}
-                  aria-label="Backup Data"
-                  className="inline-flex items-center gap-2 rounded-xl border border-primary/30 bg-white px-2.5 sm:px-4 py-2 text-sm font-semibold text-primary shadow-sm transition-all hover:bg-primary/5 cursor-pointer"
-                >
-                  <svg className="h-4.5 w-4.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5 5-5M12 15V3" />
-                  </svg>
-                  <span className="hidden sm:inline">Backup Data</span>
-                </button>
-              )}
-
-              {/* Install PWA: Pengaturan page only, next to Backup Data */}
+              {/* Install PWA: Pengaturan page only */}
               {isSettingsPage && <InstallAppButton compactOnMobile />}
 
               {/* Appbar Spreadsheet View Trigger Button */}
+              {!isRoleLoading && can("lihat_spreadsheet") && (
               <button
                 onClick={() => setIsSpreadsheetOpen(true)}
                 aria-label="Spreadsheet View"
@@ -385,10 +417,23 @@ export function AdminShell({ children }: AdminShellProps) {
                 </svg>
                 <span className="hidden sm:inline">Spreadsheet View</span>
               </button>
+              )}
             </div>
           </header>
 
-          <main className="flex-1 p-4 sm:p-6 overflow-y-auto overflow-x-hidden bg-primary-soft print:p-0 print:overflow-visible print:bg-white print:block">{children}</main>
+          <main className="flex-1 p-4 sm:p-6 overflow-y-auto overflow-x-hidden bg-primary-soft print:p-0 print:overflow-visible print:bg-white print:block">
+            {/* Overview tetap jadi halaman awal (menu dan tujuan redirect); tanpa izin lihat_overview isinya diganti pesan. */}
+            {pathname.startsWith("/admin/overview") && !isRoleLoading && !can("lihat_overview") ? (
+              <section className="max-w-xl mx-auto mt-10 rounded-3xl border border-slate-200 bg-white p-6 text-center shadow-sm">
+                <h2 className="text-base font-bold text-slate-800">Selamat datang</h2>
+                <p className="mt-2 text-sm text-slate-600">
+                  Jabatan Anda belum diberi izin melihat Overview. Gunakan menu di samping, atau hubungi Superadmin bila Anda memerlukan akses ini.
+                </p>
+              </section>
+            ) : (
+              children
+            )}
+          </main>
         </div>
       </div>
 

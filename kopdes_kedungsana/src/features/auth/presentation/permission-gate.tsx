@@ -13,9 +13,10 @@ type PermissionNoticeProps = {
 
 /** One line telling the user why a control is not there for their role. */
 export function PermissionNotice({ permission, action, className = "" }: PermissionNoticeProps) {
+  const { matrix } = useRole();
   return (
     <p className={`text-xs text-slate-500 ${className}`}>
-      <span className="font-semibold">Mode lihat saja.</span> Hanya {describeAllowedRoles(permission)} yang dapat {action}.
+      <span className="font-semibold">Mode lihat saja.</span> Hanya {describeAllowedRoles(permission, matrix)} yang dapat {action}.
     </p>
   );
 }

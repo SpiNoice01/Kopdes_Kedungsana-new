@@ -63,3 +63,11 @@ export async function setPengurusActive(input: { userId: string; active: boolean
 export async function resetPengurusPassword(input: { userId: string; password: string }): Promise<UseCaseResult> {
   return run("Gagal mengganti kata sandi.", (useCase, caller) => useCase.resetPassword(caller, input));
 }
+
+export async function setRolePermission(input: {
+  role: string;
+  permissions: string[];
+  allowed: boolean;
+}): Promise<UseCaseResult> {
+  return run("Gagal menyimpan hak akses jabatan.", (useCase, caller) => useCase.setRolePermission(caller, input));
+}

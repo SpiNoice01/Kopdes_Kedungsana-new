@@ -1,6 +1,11 @@
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { isAppRole, type AppRole } from "@/src/features/auth/domain/roles";
+import {
+  isAppRole,
+  type AppRole,
+  type ConfigurablePermission,
+  type ConfigurableRole,
+} from "@/src/features/auth/domain/roles";
 import { fetchActiveRole } from "@/src/features/auth/infrastructure/role-query";
 import type { NewPengurusAccount, PengurusAccount } from "../domain/pengurus-account";
 import { EmailAlreadyRegisteredError, type PengurusAccountRepository } from "../domain/pengurus-account-repository";
@@ -18,7 +23,7 @@ export class SupabasePengurusAccountRepository implements PengurusAccountReposit
 
   async hasRoleRecord(userId: string): Promise<boolean> {
     const { data, error } = await this.admin.from("user_roles").select("user_id").eq("user_id", userId).maybeSingle();
-    if (error) throw new Error(`Gagal membaca peran akun: ${error.message}`);
+    if (error) throw new Error(`Gagal membaca jabatan akun: ${error.message}`);
     return Boolean(data);
   }
 
@@ -28,7 +33,7 @@ export class SupabasePengurusAccountRepository implements PengurusAccountReposit
       this.admin.from("user_roles").select("user_id, role, full_name, is_active"),
     ]);
     if (usersError) throw new Error(`Gagal memuat akun: ${usersError.message}`);
-    if (rolesError) throw new Error(`Gagal memuat peran: ${rolesError.message}`);
+    if (rolesError) throw new Error(`Gagal memuat jabatan: ${rolesError.message}`);
 
     const roleByUser = new Map((roles ?? []).map((row) => [row.user_id as string, row]));
     return usersData.users.map((user) => {
@@ -66,7 +71,7 @@ export class SupabasePengurusAccountRepository implements PengurusAccountReposit
     if (roleError) {
       // Roll back: a login without a role would be a dead account.
       await this.admin.auth.admin.deleteUser(data.user.id);
-      throw new Error(`Gagal menyimpan peran akun baru: ${roleError.message}`);
+      throw new Error(`Gagal menyimpan jabatan akun baru: ${roleError.message}`);
     }
 
     return { id: data.user.id };
@@ -76,7 +81,7 @@ export class SupabasePengurusAccountRepository implements PengurusAccountReposit
     const { error } = await this.admin
       .from("user_roles")
       .upsert({ user_id: userId, role, full_name: fullName, updated_at: new Date().toISOString() }, { onConflict: "user_id" });
-    if (error) throw new Error(`Gagal menyimpan peran: ${error.message}`);
+    if (error) throw new Error(`Gagal menyimpan jabatan: ${error.message}`);
 
     // Display name only; failing here must not undo the role change above.
     const { error: metaError } = await this.admin.auth.admin.updateUserById(userId, {
@@ -101,5 +106,20 @@ export class SupabasePengurusAccountRepository implements PengurusAccountReposit
   async setPassword(userId: string, password: string): Promise<void> {
     const { error } = await this.admin.auth.admin.updateUserById(userId, { password });
     if (error) throw new Error(`Gagal mengganti kata sandi: ${error.message}`);
+  }
+
+  async setRolePermissions(
+    role: ConfigurableRole,
+    permissions: ConfigurablePermission[],
+    allowed: boolean,
+  ): Promise<void> {
+    const updatedAt = new Date().toISOString();
+    const { error } = await this.admin
+      .from("role_permissions")
+      .upsert(
+        permissions.map((permission) => ({ role, permission, allowed, updated_at: updatedAt })),
+        { onConflict: "role,permission" },
+      );
+    if (error) throw new Error(`Gagal menyimpan hak akses jabatan: ${error.message}`);
   }
 }

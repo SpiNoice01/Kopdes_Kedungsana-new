@@ -1,12 +1,10 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
 import { addAuditLog } from "@/src/features/audit-log/infrastructure/audit-logger";
 import { settingsDependencies } from "@/src/features/settings/infrastructure/settings-dependencies";
 import { formatCurrency } from "@/src/utils/formatters";
 import { getLastCommitDate } from "@/src/actions/get-build-info";
-import { authDependencies } from "@/src/features/auth/infrastructure/auth-dependencies";
 
 import { loadSettingsAsync, saveSettingsAsync, defaultSettings } from "@/src/actions/settings-actions";
 import { isShuAllocationValid, totalShuAllocationPct, type KopdesSettings } from "@/src/features/settings/domain/settings";
@@ -14,7 +12,6 @@ import { parseBackupWorkbook, performDatabaseRestore } from "@/src/features/admi
 import type { ParsedRestoreData, RestoreSummary } from "@/src/features/admin/infrastructure/database-restore";
 import { useRole } from "@/src/features/auth/presentation/role-context";
 import { PermissionGate, PermissionNotice } from "@/src/features/auth/presentation/permission-gate";
-import { ROLE_LABELS } from "@/src/features/auth/domain/roles";
 
 // Kontrol di dalam fieldset yang dinonaktifkan tampil abu-abu. Selector
 // turunan ini lebih spesifik daripada kelas bg/text di tiap input.
@@ -30,8 +27,7 @@ const DISABLED_FIELD_STYLES = [
 ].join(" ");
 
 export default function PengaturanPage() {
-  const router = useRouter();
-  const { role, can } = useRole();
+  const { can } = useRole();
   const canEditSettings = can("ubah_pengaturan");
   const canRestore = can("restore_backup");
   const [form, setForm] = useState<KopdesSettings>(defaultSettings);
@@ -40,14 +36,6 @@ export default function PengaturanPage() {
   const [isDirty, setIsDirty] = useState(false);
   const [isConfirmModalOpen, setIsConfirmModalOpen] = useState(false);
   const [lastUpdate, setLastUpdate] = useState("Loading...");
-
-  const handleLogout = async () => {
-    // The log needs the session's access token, so it must finish before
-    // signOut() invalidates that session.
-    await addAuditLog("LOGOUT", "Admin melakukan logout secara manual dari sistem.", "info");
-    await authDependencies.authSessionUseCase.signOutLocal();
-    router.push("/");
-  };
 
   const resetRestoreState = () => {
     setRestoreStatus("idle");
@@ -549,28 +537,6 @@ export default function PengaturanPage() {
         <div>
           <span className="font-bold text-blue-700 block">Sistem Terintegrasi:</span>
           Pengaturan ini disimpan di dalam Database Supabase dan tersinkronisasi secara real-time ke semua modul sistem dan pengurus.
-        </div>
-      </div>
-
-      {/* Section 4: Keluar dari Sistem (Logout) */}
-      <div className="rounded-3xl border border-red-200 bg-red-50/20 p-6 shadow-sm space-y-4">
-        <div className="border-b border-red-200/50 pb-3 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div>
-            <h3 className="text-sm font-bold text-red-800">Sesi Administrator</h3>
-            <p className="text-xs text-red-600/80 mt-0.5">Keluar dari panel administrasi dan kembali ke halaman login utama.</p>
-          </div>
-          <button
-            onClick={handleLogout}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-red-600 hover:bg-red-700 text-white px-5 py-2.5 text-sm font-bold shadow-sm transition cursor-pointer border-none outline-none self-start sm:self-auto"
-          >
-            <svg className="w-4.5 h-4.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
-            </svg>
-            Keluar (Logout)
-          </button>
-        </div>
-        <div className="text-xs text-slate-500">
-          Sesi aktif saat ini: <strong className="text-slate-700">{role ? ROLE_LABELS[role] : "-"}</strong>
         </div>
       </div>
 

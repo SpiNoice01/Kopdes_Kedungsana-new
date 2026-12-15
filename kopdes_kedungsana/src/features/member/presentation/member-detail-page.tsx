@@ -5,6 +5,8 @@ import Image from "next/image";
 import { ChangeEvent, FormEvent, useEffect, useMemo, useState } from "react";
 import { addAuditLog } from "@/src/features/audit-log/infrastructure/audit-logger";
 import { SectionCard } from "@/src/shared/widgets/section-card";
+import { PermissionGate } from "@/src/features/auth/presentation/permission-gate";
+import { useRole } from "@/src/features/auth/presentation/role-context";
 import { StatusBadge } from "@/src/shared/widgets/status-badge";
 import type { Member } from "../domain/member";
 import type { MemberMonthlySaving } from "../domain/member-monthly-saving";
@@ -102,6 +104,7 @@ const getTerbilangRupiah = (amount: number): string => {
 };
 
 export function MemberDetailPage({ memberId }: MemberDetailPageProps) {
+  const { can } = useRole();
   const [member, setMember] = useState<Member | null>(null);
   const [monthlySavings, setMonthlySavings] = useState<MemberMonthlySaving[]>(
     [],
@@ -549,6 +552,7 @@ export function MemberDetailPage({ memberId }: MemberDetailPageProps) {
                 )}
               </div>
               
+              {can("kelola_anggota") && (
               <label className="cursor-pointer relative mt-1 select-none">
                 <input
                   type="file"
@@ -564,7 +568,9 @@ export function MemberDetailPage({ memberId }: MemberDetailPageProps) {
                   {member.photoUrl ? "Ganti Foto" : "Unggah Foto"}
                 </span>
               </label>
+              )}
 
+              {can("cetak_kartu") && (
               <button
                 type="button"
                 onClick={() => setActivePrintJob({ type: "kartu", data: member })}
@@ -575,12 +581,13 @@ export function MemberDetailPage({ memberId }: MemberDetailPageProps) {
                 </svg>
                 Cetak Kartu Anggota
               </button>
+              )}
             </div>
 
             <div className="flex-1 space-y-4">
               <div className="flex justify-between items-center border-b border-slate-100 pb-2">
                 <h3 className="font-semibold text-slate-800">Informasi Pribadi</h3>
-                {!isEditingProfile ? (
+                {!can("kelola_anggota") ? null : !isEditingProfile ? (
                   <button 
                     onClick={() => {
                       setEditProfileForm(member);
@@ -714,6 +721,7 @@ export function MemberDetailPage({ memberId }: MemberDetailPageProps) {
               </div>
 
               {!hasPaidPokok && (
+                <PermissionGate permission="transaksi_simpanan">
                 <div className="bg-slate-50 border border-slate-200 p-4 rounded-2xl flex flex-col sm:flex-row gap-4 items-start sm:items-center justify-between">
                   <div>
                     <h4 className="text-sm font-bold text-slate-800">Tindakan Validasi</h4>
@@ -729,9 +737,11 @@ export function MemberDetailPage({ memberId }: MemberDetailPageProps) {
                     Bayar & Validasi
                   </button>
                 </div>
+                </PermissionGate>
               )}
 
               {/* Opsional: File upload untuk bukti fisik (Hanya UI) */}
+              <PermissionGate permission="transaksi_simpanan">
               <label className="block space-y-2 text-sm mt-4">
                 <span className="font-medium text-slate-700">
                   Bukti Fisik Simpanan Pokok (Opsional)
@@ -746,6 +756,7 @@ export function MemberDetailPage({ memberId }: MemberDetailPageProps) {
                   Format: JPG/PNG/WEBP, maksimal 2MB. (Hanya untuk arsip visual)
                 </p>
               </label>
+              </PermissionGate>
 
               {principalProofUrl ? (
                 <div className="rounded-xl border border-slate-200 p-3">
@@ -856,6 +867,7 @@ export function MemberDetailPage({ memberId }: MemberDetailPageProps) {
             </div>
           </div>
 
+          <PermissionGate permission="transaksi_simpanan">
           <form onSubmit={handleSubmit} className="grid gap-3 md:grid-cols-2">
             <label className="space-y-2 text-sm">
               <span className="font-medium text-slate-700">Periode</span>
@@ -937,6 +949,7 @@ export function MemberDetailPage({ memberId }: MemberDetailPageProps) {
               </p>
             ) : null}
           </form>
+          </PermissionGate>
         </SectionCard>
 
         <SectionCard
@@ -949,7 +962,7 @@ export function MemberDetailPage({ memberId }: MemberDetailPageProps) {
               <p className="text-sm text-slate-600">
                 Total akumulasi simpanan bulanan: {formatCurrency(totalRecap)}
               </p>
-              {monthlySavings.length > 0 && (
+              {monthlySavings.length > 0 && can("cetak_kwitansi_mutasi") && (
                 <button
                   // Simpanan Pokok is shown once in the document header; keeping the
                   // POKOK row here would also fold it into the Simp. Wajib column total.
@@ -974,7 +987,7 @@ export function MemberDetailPage({ memberId }: MemberDetailPageProps) {
                       <th className="px-3 py-2 font-medium">Sukarela</th>
                       <th className="px-3 py-2 font-medium">Total</th>
                       <th className="px-3 py-2 font-medium">Tanggal Input</th>
-                      <th className="px-3 py-2 font-medium text-right">Aksi</th>
+                      {can("cetak_kwitansi_mutasi") && <th className="px-3 py-2 font-medium text-right">Aksi</th>}
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100 bg-white text-slate-700">
@@ -991,6 +1004,7 @@ export function MemberDetailPage({ memberId }: MemberDetailPageProps) {
                           {formatCurrency(saving.totalSaving)}
                         </td>
                         <td className="px-3 py-2">{formatDate(saving.inputDate)}</td>
+                        {can("cetak_kwitansi_mutasi") && (
                         <td className="px-3 py-2 text-right">
                           <button
                             onClick={() => setActivePrintJob({ type: "receipt", data: saving })}
@@ -1002,6 +1016,7 @@ export function MemberDetailPage({ memberId }: MemberDetailPageProps) {
                             <span>Cetak Kwitansi</span>
                           </button>
                         </td>
+                        )}
                       </tr>
                     ))}
                   </tbody>
@@ -1033,6 +1048,7 @@ export function MemberDetailPage({ memberId }: MemberDetailPageProps) {
               )}
 
               {settings?.enableInvestasi && (
+                <PermissionGate permission="transaksi_simpanan">
                 <form onSubmit={handleSubmitInvestment} className="grid gap-3 md:grid-cols-3">
                   <label className="space-y-2 text-sm">
                     <span className="font-medium text-slate-700">Tahun Buku</span>
@@ -1086,6 +1102,7 @@ export function MemberDetailPage({ memberId }: MemberDetailPageProps) {
                     </p>
                   ) : null}
                 </form>
+                </PermissionGate>
               )}
 
               {investments.length ? (
@@ -1126,6 +1143,7 @@ export function MemberDetailPage({ memberId }: MemberDetailPageProps) {
           defaultCollapsed
         >
           <div className="space-y-4">
+            <PermissionGate permission="transaksi_simpanan">
             <form onSubmit={handleSubmitServiceContribution} className="grid gap-3 md:grid-cols-3">
               <label className="space-y-2 text-sm">
                 <span className="font-medium text-slate-700">Tahun Buku</span>
@@ -1179,6 +1197,7 @@ export function MemberDetailPage({ memberId }: MemberDetailPageProps) {
                 </p>
               ) : null}
             </form>
+            </PermissionGate>
 
             {serviceContributions.length ? (
               <div className="overflow-x-auto rounded-xl border border-slate-200">
@@ -1210,6 +1229,7 @@ export function MemberDetailPage({ memberId }: MemberDetailPageProps) {
         </SectionCard>
 
         {/* Status Management Action Card */}
+        <PermissionGate permission="ubah_status_anggota">
         <div className={`rounded-3xl border p-5 shadow-sm ${
           member.status === "aktif"
             ? "bg-red-50 border-red-200"
@@ -1275,6 +1295,7 @@ export function MemberDetailPage({ memberId }: MemberDetailPageProps) {
             </button>
           </div>
         </div>
+        </PermissionGate>
 
         <div className="flex flex-wrap items-center gap-2">
           <Link

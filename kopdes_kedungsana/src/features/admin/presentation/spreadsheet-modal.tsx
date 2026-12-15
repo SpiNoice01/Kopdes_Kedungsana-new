@@ -6,6 +6,7 @@ import { calculateShuPools, distributeMemberShu } from "@/src/features/shu/domai
 import ExcelJS from "exceljs";
 import { useMemo, useState } from "react";
 import { addAuditLog } from "@/src/features/audit-log/infrastructure/audit-logger";
+import { PermissionGate } from "@/src/features/auth/presentation/permission-gate";
 
 type MemberRow = {
   memberId: string;
@@ -322,6 +323,7 @@ export default function SpreadsheetModal({ isOpen, onClose }: { isOpen: boolean;
               <span>Mode: Lihat Saja (Read-Only)</span>
             </div>
 
+            <PermissionGate permission="cetak_laporan_ekspor">
             <button
               onClick={() => setIsExportModalOpen(true)}
               className="px-3.5 py-1.5 bg-[#1f9a55] hover:bg-[#25b565] border border-white/20 rounded-lg text-xs font-bold transition flex items-center gap-1.5"
@@ -331,6 +333,7 @@ export default function SpreadsheetModal({ isOpen, onClose }: { isOpen: boolean;
               </svg>
               Export Sheet (.xlsx)
             </button>
+            </PermissionGate>
 
             <div className="border-l border-white/20 h-6 mx-1"></div>
 
